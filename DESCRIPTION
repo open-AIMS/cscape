@@ -4,7 +4,9 @@ Version: 1.0.0
 Authors@R: c(
     person("Vanessa", "Haller", , "v.haller@aims.gov.au", role = "aut"),
     person("Anna", "Cresswell", , "a.cresswell@aims.gov.au", role = "aut"),
-    person("Juan", "Ortiz", , "j.oritz@aims.gov.au", role = "aut"),
+    person("Juan", "Ortiz", , "j.ortiz@aims.gov.au", role = "aut"),
+    person("Manuel", "Gonzalez-Rivero", , "M.GonzalezRivero@aims.gov.au", role = "aut"),
+    person("James", "Gilmour", , "j.gilmour@aims.gov.au", role = "aut"),
     person("Diego", "Barneche", , "d.barneche@aims.gov.au", role = "aut"),
     person("Justin", "Moore", , "j.moore@aims.gov.au", role = "aut"),
     person("Osayande Pascal", "Omondiagbe", , "pascalomondiagbe@gmail.com", role = c("aut", "cre")),
