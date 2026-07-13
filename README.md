@@ -1,1281 +1,693 @@
 # C~scape
-## A metacommunity modelling framework
 
-## Overview
+**A spatially explicit coral metacommunity modelling framework.**
 
-**C~scape** is a spatially explicit coral metapopulation modelling framework. It simulates coral cover, demographic transitions, disturbance impacts, and intervention strategies (e.g., coral deployment, enhanced coral deployment, fogging, cloud brightening) across numerous reef sites over time.
+C~scape simulates coral cover, size-structured demography, disturbance impacts and
+restoration interventions across many reef sites over decadal timescales. Coral
+population dynamics are represented with Integral Projection Models (IPMs) fitted to
+field data (e.g. EcoRRAP), coupled across space by larval connectivity and forced by
+heat stress, cyclones and Crown-of-Thorns Starfish (COTS).
 
-It is developed to support research and scenario testing for reef resilience and restoration under climate change.
+It is developed at the **Australian Institute of Marine Science (AIMS)** to support
+research and scenario testing for reef resilience and restoration under climate change.
 
-## Key Features
+---
 
-### Coral Population Modeling with IPMs
-- Models coral life history stages (eggs, larvae, settlers, continuous size classes)
-- Integrates growth, survival, and fecundity across discrete and continuous states
-- Bayesian modeling for demographic processes based on field data (e.g., from EcoRRAP)
-- Juvenile settler caps based on available habitat area and species-specific constraints
+## Contents
 
-### Disturbance Modules
-- **Heat stress**: DHW-based bleaching mortality with thermal tolerance classes
-- **Cyclone damage**: Wind speed-dependent mortality models by coral type and depth
-- **COTS predation**: Crown-of-Thorns Starfish consumption based on coral cover and size structure
+- [Key features](#key-features)
+- [Installation](#installation)
+- [Quick start](#quick-start)
+- [Project setup](#project-setup)
+- [Input files](#input-files)
+- [The ScenarioID table](#the-scenarioid-table)
+- [Running simulations](#running-simulations)
+- [Output structure](#output-structure)
+- [Working with results](#working-with-results)
+- [Architecture](#architecture)
+- [Troubleshooting](#troubleshooting)
+- [Citation, support and licence](#citation-support-and-licence)
 
-### Intervention Modeling
-- Targeted coral deployments with size distribution and thermal enhancement
-- Fogging interventions for heat stress reduction
-- Site-specific intervention capacity based on available space
+---
 
-### Connectivity & Heritability
-- Site-to-site larval dispersal matrices
-- Dynamic larval thermal tolerance distribution based on parental populations
-- Heritability and plasticity parameters for trait evolution
+## Key features
 
-### Spatiotemporal Simulation Engine
-- Annual population updates across multiple sites and coral functional types
-- Handles site-specific demographics, environmental factors, and intervention effects
-- Outputs full population structure and coral cover metrics
+**Size-structured coral demography (IPMs)**
+- Continuous size classes plus discrete early life stages (eggs, larvae, settlers)
+- Growth, survival and fecundity from Bayesian regressions (`brms`) fitted to field data
+- Density-dependent juvenile settlement cap based on available space
 
-## Installation & Setup
+**Disturbance modules**
+- **Heat stress** — DHW-driven bleaching mortality, resolved by thermal tolerance class
+- **Cyclones** — category- and depth-dependent mortality by coral functional type
+- **COTS** — predation as a function of coral cover and size structure
 
-### Download the code
-C~scape is not a formal R package - download the code from Github (or sync) and run directly
-Put the code in a local folder, e.g. C:/cscape/
+**Interventions**
+- Coral deployment (with size distribution and thermal enhancement)
+- Fogging / cooling-and-shading (proportional reduction of bleaching mortality)
+- Intervened and non-intervened portions of each site tracked separately
 
-Note you will need to edit the file paths in the code to run a simulation: C:/cscape/execution/run_sim_local.R
-Find these lines and modify them to match wherever you put the repository
+**Connectivity and adaptation**
+- Site-to-site larval dispersal matrices, per coral functional type
+- Larval thermal tolerance inherited from the parental population, with configurable
+  heritability and plasticity
 
-```r
-# For Windows AIMS computers (automatic detection):
-rootdir = paste("C:/Users/", unlist(strsplit(getwd(),'/'))[3], sep="")
-fpath <- paste(rootdir, "/Australian Institute of Marine Science/RRAP M&DS - 2_DataWorkflows/IPMF/model_runs/12_Reef_Z", sep="") #example
-fun_path <- paste(rootdir, "/Documents/Github/C_scape", sep="") #example
+**Execution**
+- One function call per scenario (`run_cscape()`), or full scenario × posterior-draw
+  grids in parallel (`run_cscape_batch()`)
+- Year-by-year stepping for interactive experiments
 
-# OR set paths manually:
-fpath <- "D:/model_runs/my_project/"     # Where your data is located
-fun_path <- "C:/cscape/"                # Where you extracted C-scape code
-```
+---
 
-### Install Julia (Optional but Recommended)
+## Installation
 
-C-scape can optionally use Julia for accelerated IPM batch processing (~2x speedup). If you want to use the Julia integration:
-
-#### 1. Download and Install Julia
-
-Download Julia 1.12+ from [https://julialang.org/downloads/](https://julialang.org/downloads/)
-
-**Windows:** Run the installer and ensure "Add Julia to PATH" is checked.
-
-**Verify installation:**
-```bash
-julia --version
-```
-
-#### 2. Install Julia Dependencies
-
-Open Julia and run:
-```julia
-using Pkg
-Pkg.add(["RCall", "ModelParameters", "OrderedCollections", "Statistics", "SpecialFunctions"])
-```
-
-#### 3. Configure R to Find Julia
-
-In R, install and configure JuliaCall:
-```r
-install.packages("JuliaCall")
-library(JuliaCall)
-julia_setup()  # First run takes a few minutes
-```
-
-#### 4. Running with Julia Batch Processing
-
-To use Julia acceleration, replace the standard simulation call in your run script:
+C~scape is an R package.
 
 ```r
-# Instead of:
-# cscape_sim(InputData, fun_path, RubbleHandle = FALSE)
+# install.packages("remotes")
+remotes::install_github("open-AIMS/c-scape")
 
-# Use:
-source(file.path(fun_path, "modules/run_year.R"))
-run_simulation_with_julia_batch(InputData, fun_path)
+library(cscape)
 ```
 
-#### Troubleshooting Julia Integration
+The repository is `c-scape`; the installed package is `cscape`.
 
-| Issue | Solution |
-|-------|----------|
-| `julia_setup()` fails | Ensure Julia is in your system PATH |
-| `RCall` won't install | Set `ENV["R_HOME"]` in Julia to your R installation path |
-For the workshop, you will need Julia installed (the latest version is recommended for better performance), though the code can still run without Julia. I am about to merge the changes now. I have tested everything with the new data; the old data is difficult to use due to changes in the data structure.
+- **Requires R >= 4.4.**
+- Dependencies install automatically. The heavyweight ones are `brms` (demographic
+  regressions), `readxl` (scenario table), `abind`, `matrixStats`, `data.table` and
+  `dplyr`. Parallel runs additionally need `foreach` and `doParallel`.
 
-**Note:** Julia integration is optional. C-scape runs perfectly fine with pure R - Julia just provides performance improvements for large simulations.
+Documentation: <https://open-aims.github.io/c-scape/> · Bugs:
+<https://github.com/open-AIMS/c-scape/issues>
 
+Check the repository's **Releases** for the most recent tagged version. If you plan to
+modify the model, branch from the latest release rather than committing to `master`.
 
-### Project Folder Setup
+---
 
-Create a folder called `model_runs` in a suitable location for large input/output files. This is where all inputs and outputs will be stored.
-Create a project-specific folder inside this folder.
-Each project folder inside `model_runs` should begin with a project number, followed by an underscore. For example: model_runs/01_Project1
+## Quick start
 
-Inside each project folder there must be subfolders:
-data
-plots
-model_outputs
-and a ScenarioID.xlsx file
+The fastest way in is to build a toy reef and run it. `create_example_project()` writes a
+complete, self-contained project — directories, all generated inputs, and a
+`ScenarioID.xlsx` wired to them — that `run_cscape()` can be pointed straight at.
 
-#### Scenario Naming Convention
-C~scape uses the following naming scheme for each scenario that is run: **XX-YY-ZZZZ**
+```r
+library(cscape)
 
+## 1. Build a toy project ----------------------------------------------------
+# dummy_demography = TRUE fits throwaway growth/survival regressions so the
+# project runs with no external data at all. The rates are INVENTED — this is
+# for checking that the machinery works, not for doing science.
 
-Where:
+fpath <- create_example_project(
+  path             = "D:/model_runs/00_ToyReef",   # a real folder, not tempdir()
+  scenario         = "simple_4sites",              # or "simple_3sites", "complex_9sites"
+  scenario_id      = 1010001,
+  dummy_demography = TRUE                          # takes a few minutes: brms compiles Stan
+)
+
+# With real demography instead, pass the six demog_inputs_<coral_type>.rds
+# files, in the order given by cscape_coral_types():
+#
+#   create_example_project(..., demography_files = c("demog_inputs_acro_table.rds", ...))
+
+list.files(fpath, recursive = TRUE)
+#> ScenarioID.xlsx
+#> data/reef_sites_simple_4sites.rds
+#> data/connectivity_simple_4sites.rds
+#> data/temporal_simple_4sites.rds
+#> data/initialisationData.csv
+#> data/demog_inputs_*.rds
+#> logs/  model_outputs/  plots/
+
+## 2. Check the inputs before committing to a run ----------------------------
+inputs <- run_cscape(1010001, fpath, dry_run = TRUE)
+str(inputs, max.level = 1)
+
+## 3. Run it -----------------------------------------------------------------
+run_cscape(1010001, fpath)
+
+## 4. Look at the results ----------------------------------------------------
+out <- readRDS(file.path(fpath, "model_outputs",
+                         "Array_scenario_1010001_draw_NA.rds"))
+dim(out)   # [year, site, intervened, ft, thermal class, value]
+
+# Total coral cover through time (value index 1; drop the initial-conditions slot)
+plot(apply(out[-1, , , , , 1], 1, sum), type = "l",
+     xlab = "Year", ylab = "Total coral cover")
+```
+
+Notes on the above:
+
+- **Give it a real path.** `tempdir()` works, but R deletes it when the session ends.
+- **`dummy_demography = TRUE` is a smoke test, not a model run.** The demographic rates are
+  fabricated. Any cover trajectory it produces is meaningless — it tells you the code runs,
+  nothing more. Swap in real demography before drawing any conclusion.
+- **Omitting both** is allowed: the project still builds, and you get a warning naming the
+  six files it needs. `run_cscape()` will fail until they exist in `<fpath>/data/`.
+- **`dry_run = TRUE` is the cheap gate.** It assembles the inputs and runs the intervention
+  setup without simulating a single year, so path and spreadsheet errors surface in seconds
+  rather than after a long run.
+- **The first run is slow** — IPM construction dominates. Later runs reuse the cache
+  (`use_cached_ipm = TRUE` by default).
+
+Once that works, point `run_cscape()` at your own project folder — any directory containing
+`ScenarioID.xlsx`, `data/` and `model_outputs/` — and scale up with `run_cscape_batch()`.
+
+---
+
+## Project setup
+
+Model inputs and outputs are large and live **outside** the package. Create a
+`model_runs` folder somewhere with plenty of disk space, and one folder per project
+inside it:
+
+```
+model_runs/
+└── 01_MyProject/                  <- fpath
+    ├── ScenarioID.xlsx            <- scenario definitions (required)
+    ├── data/                      <- spatial, connectivity, temporal, demography files
+    ├── model_outputs/             <- simulation results (.rds arrays)
+    ├── logs/                      <- juvenile-cap logs (created automatically)
+    └── plots/
+```
+
+`run_cscape()` will error immediately if `fpath` does not exist or does not contain
+`ScenarioID.xlsx`.
+
+### Scenario naming convention
+
+Scenario IDs are 8 digits: **XX-YY-ZZZZ**
+
 | Component | Meaning |
+|-----------|---------|
+| `XX`      | Project number (01–99) |
+| `YY`      | Subproject / case study within the project (`00` if none) |
+| `ZZZZ`    | Scenario number (0001–9999) |
+
+Example: `01030125` = project 1, case study 3, scenario 125. Output files and plots
+carry the same ID.
+
+### Project register
+
+Keep a `ProjectID.xlsx` in `model_runs/` recording each project: project ID, folder name,
+subfolders, local or HPC, people responsible, the C~scape release used, purpose, what is
+in and out of scope, due date, and any issues identified. This is what makes a run
+reproducible six months later.
+
+---
+
+## Input files
+
+C~scape needs **four** inputs, all placed in `<fpath>/data/`.
+
+Three of the four can be generated for a toy reef with the builders below; the demography
+files cannot (see [4. Demography files](#4-demography-files)).
+
+| Function | Produces |
 |----------|----------|
-| **XX**   | Project number (e.g., 01) |
-| **YY**   | Subproject or case study (use 00 if not applicable) |
-| **ZZZZ** | Scenario number (0001–9999) |
+| `create_example_project()` | All of the below, plus the directory structure and `ScenarioID.xlsx` |
+| `create_simulated_reef_data()` | A site table (`simple_4sites`, `simple_3sites` or `complex_9sites`) |
+| `create_spatial_data()` | The spatial file (an `sf` object) |
+| `create_connectivity_matrix()` | The connectivity array |
+| `create_temporal_file()` | The temporal file |
+| `create_initialisation_file()` | `initialisationData.csv` (starts each site at half `k`) |
+| `create_scenario_table()` | `ScenarioID.xlsx` |
+| `build_dummy_demography()` | Six **fictional** `demog_inputs_*.rds` (see below) |
+| `cscape_coral_types()`, `cscape_disturbance_types()` | The canonical names and **orders** the model expects |
 
-Example: 01-03-0125 (Project 1, subproject/ case study reef 3, Scenario 125
+Use them individually to build a custom test case, or `create_example_project()` to get a
+runnable project in one call.
 
-### File Organization
+### 1. Spatial file
+
+`.RData`/`.RDS` containing a data frame — one row per site, one column per attribute.
+
+- Coordinates are **WGS84**; areas are **m²**; depths are **m**.
+- Extra columns are fine; the model only reads the ones below.
+
+**Columns read directly by the simulation:**
+
+| Column | Description |
+|--------|-------------|
+| **`reef_siteid`** | Unique string identifier for the site. Must match the connectivity dimnames. |
+| **`habitat`** | Habitat classification (e.g. `Crest`, `Slope`) |
+| **`area`** | Site area in m² — the final area used by the simulation, including the 2D→3D correction |
+| **`k`** | Carrying capacity for the site |
+| **`depth_med`** | Median depth |
+| **`ub_med`** | Median wave exposure (Ub) |
+
+**Other columns commonly present** (retained for provenance; many are obsolete, and all are
+obsolete for C~scape WA): `UNIQUE_ID`, `Reef`, `Surrogate`, raw and cleaned benthic pixel
+counts (`rubble_raw`, `sand_raw`, `rock_raw`, `coral_algae_raw`, `na_pixel_raw`,
+`total_pixel_raw`, and their cleaned equivalents), `k_distribution`, `depth_mean`,
+`depth_sd`, `area2d`, `area3d`, `ratio2d3d`, `ub_mean`, `ub_sd`, `Ub`, `ZONE_TYPE`,
+`benthic_mode`, `sf_area`, `Ratio`, `area3D_roelf`, `lat`, `long`.
+
+### 2. Connectivity file
+
+`.RData`/`.RDS` containing a **3-D numeric array** of dispersal probabilities:
+
+```
+[destination site, source site, coral functional type]
+```
+
+> ⚠️ **Orientation matters.** C~scape computes larval supply as
+>
+> ```
+> larvae_received <- connectivity_matrix %*% larvae_produced   # column vector
+> ```
+>
+> so **rows are destinations and columns are sources**. This is the opposite convention to
+> many connectivity modelling tools. Transposing the matrix silently produces plausible
+> but wrong results.
+
+- Values are probabilities in `[0, 1]`, typically very small (e.g. `3e-4`).
+- Columns typically sum to ≤ 1 — the balance is larval mortality and loss out of the model domain.
+- Each coral group (3rd dimension) has an independent matrix.
+- Dimnames **must** match: site names → spatial file; coral groups → demography files.
+
+Coral functional groups, in order:
+
+`acro_table`, `acro_corym`, `corym_non_acro`, `small_massive`, `large_massive`, `brooder`
+
+A worked example:
 
 ```r
-Your File System:
-├── C:/cscape/                           ← C-scape code (download here)
-│   ├── execution/
-│   │   └── run_sim_local.R             ← START HERE - main configuration
-│   └── [model code files]             ← The model code (don't modify)
-│
-└── D:/your_project/                    ← Your data (can be anywhere)
-    ├── data/                           ← Reef site ,connectivity and temporal data
-    ├── ScenarioID/                       ← Excel file for the ← Scenario definitions
-    └── model_outputs/                  ← Results appear here
+# Rows = destination, columns = source
+P <- matrix(c(
+  0.50, 0.1, 0.2,
+  0.25, 0.1, 0.2,
+  0.25, 0.1, 0.2
+), nrow = 3, byrow = TRUE,
+dimnames = list(c("Dest1", "Dest2", "Dest3"), c("Src1", "Src2", "Src3")))
+
+diag(P) <- 0                                  # remove local retention
+
+larvae_per_m2 <- c(100, 100, 100)
+reef_areas    <- c(10000, 30000, 50000)       # m² of coral habitat
+larvae_received <- P %*% (reef_areas * larvae_per_m2)
 ```
 
+Multiple connectivity files (a time series of matrices) can be supplied — see the
+`Connectivity_file` row of the [ScenarioID table](#the-scenarioid-table).
 
+### 3. Temporal file (a.k.a. the "disturbance file")
 
-### Repository Directory Structure
-
-C~scape has a modular function network utilising multiple loops, in each simulated year looping through all sites, all coral types (taxa) and using the ipm_pred() function to describe coral growth survival and fecundity, while the disturbance modules kill coral in every given year and site.
-
-C~scape consists of a set of **scripts** and **functions**.
-
-#### Core Simulation Scripts
-
-Categories:
-- Top-level setup: high-level configuration, data prep
-- Main simulation engine: core year-site-taxa loops
-- IPM & demography: matrix construction and transitions
-- Disturbance modules: environmental mortality processes
-- Utility: helper functions and cover calculations
-- Execution: run scripts (local/HPC)
-- Toolbox: specialised functions used inside loops
-- Post-processing: array merging, summarisation, NetCDF export
-- Data: input/output storage
-- Configuration: scenario definitions and development notes
-  
-
-| File | Purpose | Key Functions | Category |
-|------|---------|---------------|----------|
-| **`main.R`** | Package loading | Loads all required R packages | Top-level setup |
-| **`cscape_sim.R`** | Main simulation engine | `cscape_sim()` | Main simulation engine |
-| **`ipm_pred.R`** | Single timestep population dynamics | `ipm_pred()` | Main simulation engine |
-| **`annual_site_taxa_loops.R`** | Yearly update loops | `annual_loop()`, `site_loop()` | Main simulation engine |
-| **`ancillary_functions.R`** | Helper functions | Utility calculations & data handling | Utility |
-| **`intervention_setup.R`** | Intervention configuration | Coral deployment and fogging setup | Top-level setup |
-
-#### Execution Scripts
-
-| File | Purpose | Description | Category |
-|------|---------|-------------|----------|
-| **`execution/run_sim_local.R`** | Main launcher for local simulations | Configuration and orchestration script | Execution |
-| **`execution/run_sim_single.R`** | Sequential single simulations | One scenario at a time, mean demography | Execution |
-| **`execution/run_sim_parallel.R`** | Parallel draws per scenario | Sequential scenarios, parallel uncertainty draws | Execution |
-| **`execution/run_sim_batch_single.R`** | Parallel scenario comparison | All scenarios simultaneously, mean demography | Execution |
-| **`execution/run_sim_batch_parallel.R`** | Maximum parallelization | All scenario-draw combinations simultaneously | Execution |
-| **`execution/run_sim_hpc.R`** | HPC version | HPC batch script for cluster computing | Execution |
-
-#### Toolbox Modules (`1_toolbox/`)
-
-| File | Purpose | Dependencies | Category |
-|------|---------|--------------|----------|
-| **`create_ipm.R`** | IPM matrix construction | Core R | IPM & Demography |
-| **`dhw_mortality.R`** | Heat stress mortality models | Core R | Disturbance module |
-| **`cyclone_mortality.R`** | Cyclone damage functions | Core R | Disturbance module |
-| **`cots_mortality.R`** | COTS predation models | `plotly` | Disturbance module |
-| **`taxa_loop.R`** | Taxonomic group iterations | `abind` | Main simulation engine |
-
-#### Post-Processing Scripts (`PostProcessing/`)
-
-| Subfolder | Purpose | Scripts | Category |
-|-----------|---------|---------|----------|
-| **`array_combine/`** | Array combination and merging | `6_ArrayCombine_HPC.R`, `6_ArrayCombine_Local.R` | Post-processing |
-| **`netcdf_creation/`** | NetCDF file generation | `6_Combined_NetCDF_HPC.R`, `6_Combined_NetCDF_Local.R` | Post-processing |
-| **`summaries/`** | Analysis and summary reports | `6_Intervention_summaries_HPC.R`, scenario comparison scripts | Post-processing |
-
-#### Data Folders
-
-| Folder | Contents | Category |
-|--------|----------|----------|
-| **`1_data/`** | Site-level spatial and environmental data | Data |
-| **`data/`** | Demographic inputs, connectivity matrices, disturbance time series | Data |
-| **`model_outputs/`** | Simulation results and output arrays | Data |
-| **`plots/`** | Visualization outputs | Data |
-
-#### Configuration Files
-
-| File | Purpose | Category |
-|------|---------|----------|
-| **`ScenarioID.xlsx`** | Main scenario configuration table | Configuration |
-| **`TODO.md`** | Development checklist | Configuration |
-
-
-#### Main Simulation Flow:
+`.RData`/`.RDS` containing a **single list of three 4-D arrays**. All three share the shape
 
 ```
-cscape_sim()
-├── initialise()
-│   └── getTcoverSummed()
-├── annual_loop()
-│   └── site_loop()
-│       └── taxa_loop()
-│           └── ipm_pred()
-│               ├── Create_DHW()
-│               ├── Cov2Num_diff()
-│               ├── Cov2Num()
-│               └── COTSMortality()
-└── create_ipm()
-    └── to_diameter_log()
+[year, site, replicate, variable]
 ```
 
-![CScape Network Diagram](docs/diagram.png)
+Site order and coral group order must match the spatial and demography files exactly.
 
-#### Functions 
+| Array | Contents | Example dims |
+|-------|----------|--------------|
+| `$disturbances` | `[year, site, replicate, disturbance_type]` | 94 × 272 × 20 × 7 |
+| `$eggs` | External annual egg supply entering the cluster, `[year, site, replicate, coral_type]` | 94 × 272 × 20 × 6 |
+| `$temp_growth` | Temperature-dependent growth multipliers, `[year, site, replicate, coral_type]` | 94 × 272 × 20 × 6 |
 
-##### Top Level Functions
-- `Conn2Prob` - Convert connectivity to probability matrices
-- `create_ipm_list` - Generate IPM parameter lists
-- `create_mean_ipm_list` - Create mean demographic parameters
-- `create_meshpoints_list` - Define size class boundaries
-- `logistic` / `logit2prob` - Logistic transformations
-- `raster_` / `read_file` - Data I/O operations
-- `setup_cooling_shading` / `setup_coral_addition` - Intervention setup
-- `to_diameter` - Size conversion functions
+**Disturbance variables** (the 7 slices of `$disturbances`):
 
-##### Main Simulation Engine
-- **`cscape_sim()`** - Orchestrates entire simulation
-- **`annual_loop()`** - Iterates across years
-- **`site_loop()`** - Iterates across reef sites  
-- **`taxa_loop()`** - Iterates across coral functional types
-- **`ipm_pred()`** - Core population dynamics per timestep
+| Name | Description | Type |
+|------|-------------|------|
+| `DHW` | Degree Heating Weeks for the *reef*, that year and replicate | numeric |
+| `DHW_site` | Degree Heating Weeks at the *site* | numeric |
+| `cyclone` | Cyclone category (1–5) at that site | integer |
+| `COTS_bin1`–`COTS_bin4` | COTS density by size class at that site | numeric |
 
-##### IPM & Demographics
-- **`create_ipm()`** - Constructs IPM transition matrices
-- **`Cov2Num()`** / **`Cov2Num_diff()`** - Convert cover to abundance
-- **`to_diameter_log()`** - Size class conversions
+**Growth multipliers** (`$temp_growth`) typically range ≈ 0.6–1.4: `< 1` reduced growth
+(heat stress), `≈ 1` baseline, `> 1` enhanced. They are applied only when `temp_growth` is
+`TRUE` for the scenario in `ScenarioID.xlsx`.
 
-##### Disturbance Modules
-- **`Create_DHW()`** - Heat stress (Degree Heating Weeks) mortality
-- **`COTSMortality()`** - Crown-of-Thorns Starfish predation
-- **Cyclone functions** - Storm damage models (in `1_toolbox/cyclone_mortality.R`)
+The **replicate** dimension (usually 20) is stochastic replication of the climate/disturbance
+sequence. The `RCP` column of the scenario table selects which replicate is used — replicate
+*n* is taken from `disturbances`, `eggs` and `temp_growth` consistently.
 
-##### Utility Functions
-- **`getTcover()`** / **`getTcoverSummed()`** - Extract coral cover metrics
-- **`to_area()`** - Area calculations
-- **`initialise()`** - Set up initial population states
+### 4. Demography files
 
+Six `.rds` files, one per coral functional type, named
+`demog_inputs_<coral_type>.rds` (e.g. `demog_inputs_acro_table.rds`). All six share the same
+structure; only the values differ.
 
-
-## Inputs required
-C~scape requires four major input files to run. These should be put in the data folder, i.e. model_runs/01_Project1/data folder 
-
-### 1. Spatial File
-
-Format: `.RData` containing a data frame or `sf` object.
-
-The file must contain one row per site.
-Required columns (bold = essential):
-
-- **UNIQUE_ID**  
-- **reef_siteid**  
-- **area**  
-- **k**  
-- **depth_med**  
-- **ub_med**  
-- **geometry**
-
----
-
-### 2. Connectivity File
-
-Stored as an `.RData` file containing a **3-dimensional numeric array** of dispersal probabilities.
-
-Dimensions:
-
-1. Destination sites  
-2. Source sites  
-3. Coral types  
-
-Matrix orientation:
-Larvae_produced %*% Connectivity_matrix = Larvae_received
-
-Coral groups:
-- acro_table  
-- acro_corym  
-- corym_non_acro  
-- small_massive  
-- large_massive  
-- brooder
-
-Each slice of the array corresponds to one coral group.
-
----
-
-### 3. Temporal File
-
-The temporal file defines all time-varying environmental inputs and demographic modifiers used during a simulation run.  
-It is stored as an `.RData` file containing a **single list** with three separate **4-dimensional arrays**:
-
-| Array | Meaning | Variable types included |
-|-------|---------|------------------------|
-| **disturbances** | Environmental disturbances per year/site/replicate | DHW, DHW_site, cyclone category (1–5), four COTS size-class densities |
-| **eggs** | External annual egg supply per coral group | numeric values for each coral functional group |
-| **temp_growth** | Temperature-derived growth scalars | numeric multipliers (≈0.6–1.4) |
-
-All arrays have four dimensions:
-
-| Dimension | Description |
-|----------|-------------|
-| **Year** | Simulation year (e.g., 94 years for 2007–2100 runs) |
-| **Site** | Spatial units from the Spatial File |
-| **Replicate** | Stochastic replicates (usually 20) |
-| **Variable** | Disturbance type or coral group, depending on the array |
-
-Site ordering and coral group ordering must match the Spatial and Connectivity files.
-
----
-
-#### 3.1 Disturbances Array
-
-- **Object name:** `disturbances`  
-- **Dimensions:** `[year, site, replicate, disturbance_type]`  
-  Example: `94 × 272 × 20 × 7`
-
-This array contains annual environmental disturbance inputs to the model.
-
-Each element is the disturbance value for:
-- that **year**
-- that **site**
-- that **replicate**
-
-##### Required disturbance variables
-
-| Name        | Description | Type |
-|-------------|-------------|------|
-| **DHW**      | Degree Heating Weeks affecting the reef that year/replicate | numeric |
-| **DHW_site** | Degree Heating Weeks at the specific site that year/replicate | numeric |
-| **cyclone**  | Cyclone category (1–5) experienced at that site | integer |
-| **COTS_bin1** | Density of small COTS size class | numeric |
-| **COTS_bin2** | Density of COTS size class 2 | numeric |
-| **COTS_bin3** | Density of COTS size class 3 | numeric |
-| **COTS_bin4** | Density of COTS size class 4 | numeric |
-
-These values supply annually structured disturbance information across all 20 replicates.
-
----
-
-#### 3.2 Eggs Array
-
-- **Object name:** `eggs`  
-- **Dimensions:** `[year, site, replicate, coral_type]`  
-  Example: `94 × 272 × 20 × 6`
-
-The eggs array stores the **annual external egg supply** entering the modelled cluster from outside reefs.
-
----
-
-#### 3.3 Temperature-Growth Array
-
-- **Object name:** `temp_growth`  
-- **Dimensions:** `[year, site, replicate, coral_type]`  
-  Example: `94 × 272 × 20 × 6`
-
-This array contains temperature-dependent growth multipliers for each coral group.
-
-Typical value ranges:
-
-- `< 1` → reduced growth (e.g., during heat stress)  
-- `≈ 1` → baseline growth  
-- `> 1` → enhanced growth  
-
-These multipliers modify coral growth in each simulation year in the case where the ScenarioID table species temp_growth TRUE
-
----
-
-
-
----
-
-### 4. Demography Files
-
-Six `.rds` files, one for each coral functional group, containing demographic parameter sets for IPM generation.
-
-Each demography file contains a standard set of named elements used to parameterise the IPM and associated demographic processes.  
-The table below summarises the purpose and structure of each element.
-
-| Element | Description | Type / Dimensions |
+| Element | Description | Type / dimensions |
 |---------|-------------|-------------------|
-| **FT** | Functional group name | character(1) |
-| **log_area_L**, **log_area_U** | Minimum and maximum log-area bounds | numeric scalar |
-| **L_diam**, **U_diam** | Minimum and maximum colony diameter (cm) | numeric scalar |
-| **h.mesh** | Mesh step size | numeric scalar |
-| **meshpoints_log_area** | IPM mesh (log-area) | numeric vector (~100) |
-| **meshpoints_diam** | Mesh converted to diameter | numeric vector (same length as meshpoints_log_area) |
-| **fecundity_eggs** | Eggs per colony across size classes | numeric matrix `[n_mesh × n_mesh]` |
-| **growth_regression** | Fitted growth model | brmsfit object |
-| **surv_regression** | Fitted survival model | brmsfit object |
-| **mpol** | Polynomial or maturity shape parameter | numeric |
-| **fert_prob** | Egg fertilisation probability | numeric |
-| **larv_surv** | Larval survival probability | numeric |
-| **settle_prob** | Probability larvae become settlers | numeric |
-| **ext_larv_surv_sett** | External eggs → settlers conversion rate | numeric |
-| **cont_prob** | Continued early-stage survival | numeric |
-| **Distri_Setter_Cont** | Settler size-distribution parameters | numeric vector (length 2) |
-| **coral_cover_cluster** | Cluster-level coral cover scaling | small vector or table |
-| **bleaching_suscept** | Thermal bleaching susceptibility | numeric |
-| **cots_suscept** | COTS susceptibility | numeric |
-| **cyclone_suscept** | Whether cyclone impacts apply | “yes” / “no” |
-| **init_size** | Initial size distribution across mesh | numeric vector (`n_mesh`) |
-| **juvi_cap** | Maximum number of settlers per m² | numeric |
+| `FT` | Functional group name | character(1) |
+| `log_area_L`, `log_area_U` | Log-area bounds | numeric scalar |
+| `L_diam`, `U_diam` | Colony diameter bounds (cm) | numeric scalar |
+| `h.mesh` | Mesh step size | numeric scalar |
+| `meshpoints_log_area` | IPM mesh (log area) | numeric vector (~100) |
+| `meshpoints_diam` | Mesh converted to diameter | numeric vector (same length) |
+| `fecundity_eggs` | Eggs per colony across size classes | numeric matrix `[n_mesh × n_mesh]` |
+| `growth_regression` | Fitted growth model | `brmsfit` |
+| `surv_regression` | Fitted survival model | `brmsfit` |
+| `mpol` | Maturity / polynomial shape parameter | numeric |
+| `fert_prob` | Fertilisation probability | numeric |
+| `larv_surv` | Larval survival probability | numeric |
+| `settle_prob` | Probability larvae become settlers | numeric |
+| `ext_larv_surv_sett` | External eggs → settlers conversion rate | numeric |
+| `cont_prob` | Continued early-stage survival | numeric |
+| `Distri_Setter_Cont` | Settler size-distribution parameters | numeric vector (length 2) |
+| `coral_cover_cluster` | Cluster-level coral cover scaling | vector/table |
+| `bleaching_suscept` | Thermal bleaching susceptibility | numeric |
+| `cots_suscept` | COTS susceptibility | numeric |
+| `cyclone_suscept` | Whether cyclone impacts apply | `"yes"` / `"no"` |
+| `init_size` | Initial size distribution across the mesh | numeric vector (`n_mesh`) |
+| `juvi_cap` | Maximum settlers per m² | numeric |
 
+Demography files are produced upstream by the coral demography workflow (fitting `brms`
+growth and survival models to field data such as EcoRRAP) and are **not** built by this
+package. They are the one input you cannot synthesise meaningfully — the IPMs *are* the
+model.
 
-## ScenarioID Table Schema
-The `ScenarioID.xlsx` file defines all metadata needed for each scenario.
-When a scenario is run, in the code you specify the scenario number, and the information for that scenario is looked up from the `ScenarioID.xlsx` file
+Two ways to get a set:
 
-| Field | Description / Default |
-|-------|------------------------|
-| **ID** | Unique 8-digit scenario ID (Project, SubProject, Scenario). Example: `01020100`. Used for naming outputs. |
-| **folder** | Project folder name (should begin with project number). Example: `01_CodeExploration`. |
-| **RCP** | Randomised temporal replicate (1–20). Selects matching disturbance, eggs, and temp-growth replicate. Default: `1` (use 1–20 for full counterfactual). |
-| **Purpose** | Description of project or scenario aim. Example: *Counterfactual run for paper*. |
-| **Intervention** | Whether intervention modules are active (`Yes`/`No`). Default: `No`. |
-| **date** | Date model was run. |
-| **In date** | Whether the run is current (`Yes`) or superseded (`No`). |
-| **Region** | GBR region defining demographic covariates. Options: `Offshore_Northern`, `Offshore_Central`, `Offshore_Southern`. |
-| **Year_Start** | Simulation start year. Default: `2008`. |
-| **Year_End** | Simulation end year. Default: `2100`. |
-| **init_cover** | Initial cover per functional type (`a_b_c_d_e`), or path to CSV with site-level initial cover. |
-| **settle_prob** | Settlement probability per coral type (`a_b_c_...`). |
-| **fts** | Functional types used in this run (`acro_table/acro_corym/...`). |
-| **HeatToleranceGroups** | Heat-tolerance bin structure: `min_max_nbins`. Examples: `-5_8_14` (adaptation ON), `-1_1_3` (adaptation OFF). |
-| **HeatToleranceInit** | Initial mean and SD of tolerance: `mean_sd`. Examples: `0_1.91` (ON), `0_0` (OFF). |
-| **Heritability** | Mean and SD of heat-tolerance heritability: `mean_sd`. Examples: `0.3_0.01` (ON), `1_0.01` (OFF). |
-| **Plasticity** | Proportion of larvae expressing phenotypes different from parents. |
-| **max.juvis_m2** | Maximum juvenile density (per m²). |
-| **counterfactual** | Whether a counterfactual exists for this scenario. |
-| **Disturbance_file** | Temporal file containing DHW, cyclones, COTS, eggs, temp-growth. |
-| **Connectivity_file** | Connectivity file describing larval dispersal among reefs. |
-| **Spatial_file** | Spatial data (benthic, geomorphic, environmental) for each site. |
-| **Geometry_file** | Reef polygons or point geometry for mapping and NetCDF output. |
-| **Growth_Surv_file** | Demographic input files for each coral type (`file1.rds/file2.rds/...`). |
-| **Fogging_reducer** | Proportional reduction applied to bleaching mortality for fogging interventions. |
-| **Fogging_sites** | Sites where fogging occurs (`id1/id2/id3`). |
-| **Fogging_start** | Year fogging begins. |
-| **TradeOff** | Whether growth–tolerance trade-offs are applied (currently inactive). |
-| **Deployment_area** | Area (m²) where transplanted corals are placed. |
-| **TotalCorals** | Total transplanted corals (all functional types). |
-| **species** | Coral types transplanted, listed as integers (`1_2_3_4`). |
-| **Enhancement** | DHW tolerance of transplanted corals. |
-| **InterventionYears_start** | First year of coral-addition intervention. |
-| **duration** | Duration of intervention (years). |
-| **frequency** | Repetition frequency (e.g., plant 2 yrs every 10 yrs). |
-| **Reef_siteids** | Sites receiving coral transplants (`id1/id2/id3`). |
+- **Real demography.** Obtain the six files from the demography workflow and place them in
+  `<fpath>/data/`, or pass them to `create_example_project(demography_files = ...)`.
+- **Fictional demography, for testing only.** `build_dummy_demography()` fits throwaway
+  regressions to synthetic colonies and writes six files with the right structure. This
+  makes the package runnable with no external data, which is useful for CI, teaching and
+  debugging the plumbing. **The rates are invented.** A run built on them tells you the code
+  executes; it tells you nothing about corals.
 
+A demography file must contain genuine `brmsfit` objects, not placeholders:
+`initialise_ipm_predict()` calls
+`fitted(model, newdata, re_formula = NA, dpar = "sigma", summary = FALSE)` on both
+regressions, and the model's `newdata` supplies `ln_colonyarea_t`, `ubed90_median`,
+`depth_cont` and `Cluster`. The regressions must be able to predict from those, and the
+`Cluster` levels must include the `Region` named in `ScenarioID.xlsx`.
 
+> **Note:** the code also reads a `99th_max_diam` element that is absent from the current
+> demography specification, and it expects `fecundity_eggs` with **rows = posterior draws,
+> columns = meshpoints** (it takes column medians, or `fecundity_eggs[draw, ]`). Worth
+> confirming both against the upstream workflow.
 
-## Running a simulation
+---
 
-### Configuration in run_sim_local.R
+## The ScenarioID table
 
-Open `execution/run_sim_local.R` and configure these key settings:
+`ScenarioID.xlsx` (sheet `ScenarioID`, in the root of `fpath`) is the single source of truth
+for a run. You pass a scenario **ID** to `run_cscape()`; everything else is looked up here.
 
+### Run identification
+
+| Field | Description | Suggested default |
+|-------|-------------|-------------------|
+| `ID` | 8-digit scenario ID (project, subproject, scenario) | e.g. `01020100` |
+| `folder` | Project folder the run belongs to | `01_CodeExploration` |
+| `Purpose` | Why this scenario exists | *"Counterfactual run for X paper"* |
+| `date` | Date the run was performed | |
+| `In date` | `Yes` if current, `No` if superseded by a later run | `Yes` |
+| `Intervention` | Whether intervention modules are active (`Yes`/`No`) | `No` |
+| `counterfactual` | Matching counterfactual run, if any (post-processing only) | blank |
+
+### Simulation configuration
+
+| Field | Description | Suggested default |
+|-------|-------------|-------------------|
+| `Region` | Region defining the fixed effect in the growth/survival regressions | `Offshore_Northern` / `Offshore_Central` / `Offshore_Southern` |
+| `Year_Start` | First simulated year | `2008` (GBR) |
+| `Year_End` | Last simulated year | `2100` |
+| `RCP` | Which stochastic replicate of the temporal file to use (1–20) | `1`; for a full counterfactual, create 20 rows, one per replicate |
+| `fts` | Functional types, `/`-separated. **Order must match `Growth_Surv_file`.** | `acro_table/acro_corym/...` |
+| `init_cover` | Either per-functional-type cover as a proportion of carrying capacity, `_`-separated (`0.1_0.1_0.1_0.1_0.1`) — so `0.1` with `k = 50` starts that type at 5% cover — **or** the name of a CSV with a `reef_siteid` column and one column of raw % cover per coral type, in order | |
+| `temp_growth` | Whether to apply the `temp_growth` multipliers from the temporal file | |
+
+### Adaptation
+
+| Field | Description | Adaptation ON | Adaptation OFF |
+|-------|-------------|---------------|----------------|
+| `HeatToleranceGroups` | Thermal tolerance bins, `min_max_nbins`. Each bin is a DHW increment. | `-5_8_14` | `-1_1_3` |
+| `HeatToleranceInit` | Mean and SD of the initial tolerance distribution, `mean_sd` | `0_1.91` | `0_0` |
+| `Heritability` | Mean and SD of heritability of heat tolerance between corals and their larvae, `mean_sd` | `0.3_0.01` | `1_0.01` |
+| `Plasticity` | Proportion of larvae that can express a phenotype other than their parents' | `0` | `0` |
+
+> If you outplant corals enhanced beyond the top of the `HeatToleranceGroups` range
+> (e.g. more than 8 DHW), you **must** widen the range — otherwise the enhancement has
+> nowhere to go. Either add categories (`-5_15_21`) or keep the 2-DHW bin width over a
+> larger span (`-6_20_14`).
+
+### Input files
+
+| Field | Description |
+|-------|-------------|
+| `Spatial_file` | Spatial file (see above) |
+| `Disturbance_file` | Temporal file (DHW, cyclones, COTS, eggs, temp-growth) |
+| `Connectivity_file` | Connectivity file. Multiple files may be listed, `/`-separated, to run a time series of matrices — in that case the string **must end with a mode flag**, either `/sequence` (cycle through in order) or `/random`. |
+| `Growth_Surv_file` | Demography files, `/`-separated, in the same order as `fts` |
+| `Geometry_file` | Reef polygons/points. Not used by the simulation; provided for reference and mapping. |
+
+### Interventions
+
+| Field | Description |
+|-------|-------------|
+| `Reef_siteids` | Sites receiving coral deployment, `/`-separated (`Briggs_BR_SS_1/Briggs_BR_S_1`) |
+| `Deployment area` | Spatial extent (m²) that deployed corals are placed into |
+| `TotalCorals` | Total corals deployed across all functional types (assumed 1 year old at transplant) |
+| `species` | Functional types deployed, as integers, `_`-separated (`1_2_3_4_5`) |
+| `species_proportions` | Proportion of each deployed species, `_`-separated |
+| `Enhancement` | DHW heat tolerance of the transplanted corals |
+| `InterventionYears_start` | First year of deployment |
+| `duration` | Duration of deployment activity (years) |
+| `frequency` | How often deployment restarts (e.g. plant for 2 years, every 10 years, from 2040) |
+| `Fogging_sites` | Sites where fogging occurs, `/`-separated, or `ALL` |
+| `Fogging_start` | Year fogging begins |
+| `Fogging_reducer` | Proportional reduction in bleaching mortality due to fogging |
+
+If `InterventionYears_start` is `NA`, no coral addition is set up. If it is set but
+`Deployment area` is `NA`, the model expects a pre-built
+`data/CoralAddition<scenario_id>.RDS`.
+
+### Deprecated fields
+
+| Field | Status |
+|-------|--------|
+| `settle_prob` | **Not in use.** Now taken from the demography files. |
+| `max.juvis_m2` | **Not in use.** Now taken from `juvi_cap` in the demography files. Leave blank. |
+| `TradeOff` | Heat-tolerance/growth trade-off — **not currently functional.** |
+
+---
+
+## Running simulations
+
+### One scenario
 
 ```r
-
-# === PATH CONFIGURATION ===
-
-# C~scape code (where you downloaded/extracted it)
-# Option 1: AIMS computer automatic detection
-rootdir = paste("C:/Users/", unlist(strsplit(getwd(),'/'))[3], sep="")
-fun_path <- paste(rootdir, "/Documents/Github/C_scape", sep="")
-
-# Option 2: Manual path setting (recommended for non-AIMS users)
-fun_path <- "C:/cscape/"          # C~scape code location
-
-# Your data location (can be anywhere - does NOT need to be inside C~scape code folder)
-fpath <- "D:/my_reef_project/"    # Your data location
-fpath <- paste(rootdir, "/Australian Institute of Marine Science/RRAP M&DS - 2_DataWorkflows/IPMF/model_runs/YourProject", sep="")
-fpath <- "D:/reef_projects/my_study/"              # Separate project folder
-fpath <- "C:/Users/username/Documents/reef_data/"  # User documents  
-fpath <- "/shared/coral_research/gbr_scenarios/"   # Network/shared drive
-fpath <- "\\\\server\\projects\\reef_2024\\"      # Windows network path
-
-# === BASIC SETTINGS ===
-# Choose how to run simulations
-RUN_TYPE <- "single"        # Start with this for testing  # Options: "single", "parallel", "batch_single", "batch_parallel"
-# Options: "single", "parallel", "batch_single", "batch_parallel"
-
-# === SCENARIO CONFIGURATION ===
-# Which scenarios to run (see ScenarioID.xlsx)
-scenario_list <- c(11041201)  # Start with just one scenario
-# Scenario IDs from ScenarioID.xlsx
-scenario_list <- c(11041201:11041203)  # can set multiple 
-
-# How many uncertainty iterations
-sim_seq <- 1:2             # Start small, increase later # Posterior draw range for uncertainty
-
-# Cyclone sequence
-cyc_seq <- rep(1:2, 50)
-
-# === PARALLEL PROCESSING ===
-# Computer resources
-N_CORES <- 2             # Number of CPU cores to use
-
-
-```
-
-
-Once set up, Navigate to the C-scape folder and run: source("execution/run_sim_local.R")
-This will:
-1. Load all required packages automatically
-2. Run a basic simulation with default settings
-3. Save results to model_outputs/ folder in your data directory
-
-### Run Type Options
-
-Choose the appropriate `RUN_TYPE` based on your needs:
-
-```r
-# Option 1: SINGLE - Sequential scenarios, mean demography
-RUN_TYPE <- "single"
-# - Runs scenarios one at a time using mean demography (draw = NA)
-# - Fastest option for quick scenario comparison
-# - Use case: Testing, debugging, quick results
-
-# Option 2: PARALLEL - Sequential scenarios, parallel uncertainty draws  
-RUN_TYPE <- "parallel"
-# - Runs multiple posterior draws in parallel for each scenario
-# - Processes scenarios sequentially
-# - Use case: Uncertainty quantification for individual scenarios
-
-# Option 3: BATCH_SINGLE - Parallel scenarios, mean demography
-RUN_TYPE <- "batch_single" 
-# - Runs all scenarios in parallel using mean demography
-# - Fast scenario comparison with parallel processing
-# - Use case: Quick comparison of many scenarios
-
-# Option 4: BATCH_PARALLEL - Maximum parallelization
-RUN_TYPE <- "batch_parallel"
-# - Runs all scenario-draw combinations simultaneously
-# - Most computationally intensive option
-# - Use case: Full uncertainty analysis across all scenarios
-```
-
-### Performance Comparison
-
-| Run Type | Execution Time | Memory Usage | CPU Efficiency | Use Case |
-|----------|----------------|--------------|----------------|----------|
-| **Single** | Longest | Lowest | 25% (1/4 cores) | Development/Testing |
-| **Parallel** | Medium | Medium | 100% per scenario | Production with uncertainty |
-| **Batch Single** | Medium | Medium | 75% (3/4 cores) | Quick scenario comparison |
-| **Batch Parallel** | Medium | Highest | 100% if 6+ cores | Full parallel execution |
-
-
-
-### Required Packages
-```r
-# Core simulation packages (loaded in main.R)
-library(tidyverse)     # Data manipulation and visualization
-library(popbio)        # Population matrix models
-library(brms)          # Bayesian regression models
-library(matrixStats)   # Matrix statistics (colMedians, etc.)
-library(magrittr)      # Pipe operators
-library(R.matlab)      # MATLAB file I/O
-library(beepr)         # Audio notifications
-
-# Specialized packages (loaded in specific files)
-library(dplyr)         # Data manipulation (intervention_setup.R)
-library(abind)         # Array binding (taxa_loop.R)
-library(plotly)        # Interactive plotting (1_toolbox/cots_mortality.R)
-```
-
-
-
-## Development & Analysis Tools
-
-### Function Network Analysis
-```r
-# Analyze codebase structure  
-source("generate_function_diagram.R")
-
-# Features:
-# - Automated function sourcing with error handling
-# - Function categorization by purpose
-# - Network visualization using mvbutils::foodweb()
-# - Codebase statistics and reporting
-# - High-resolution diagram output to docs/diagram.png
-```
-
-
-
-## Simulated Data Creation
-
-Functions are provided for creating simulated coral reef data for testing, development, and demonstration purposes. It is a good idea to start with some of these simpler set ups.
-
-### Quick Start
-
-#### Option 1: Complete Workflow (Recommended)
-```r
-# Load libraries
-library(sf)
-library(dplyr)
-
-# Source the functions
-source("simulated_reef/build_simulation_data.R")
-
-# Run complete workflow with realistic connectivity
-results <- create_complete_simulation_data()
-
-# Access results
-print(results$spatial_data)       # Spatial reef sites
-print(results$connectivity_matrix) # 3D connectivity array
-print(results$temporal_results)   # Temporal simulation arrays
-```
-
-#### Option 2: Step-by-Step Approach
-```r
-# 1. Create example reef data
-reef_data <- create_simulated_reef_data("simple_4sites")
-print(reef_data[, c("reef_siteid", "habitat", "depth_mean", "ub_mean")])
-
-# 2. Convert to spatial format
-spatial_data <- create_spatial_data(
-  data = reef_data,
-  output_file = "my_reef_sites",
-  output_dir = "reef_simulation_data"
-)
-
-# 3. Create connectivity matrix
-conn_matrix <- create_connectivity_matrix(
-  spatial_file_path = "reef_simulation_data/my_reef_sites.RDS",
-  output_path = "reef_simulation_data/connectivity.RDS",
-  coral_types = c("acro_table", "acro_corym", "corym_non_acro", 
-                   "small_massive", "large_massive", "brooder"),
-  neighbor_threshold = 1500,  # 1.5km connectivity range
-  brood_site_value = 0.25,    # 25% self-recruitment for brooders
-  spawn_rec = 0.001           # 0.1% self-recruitment for spawners
-)
-
-# 4. Create temporal simulation
-temporal_data <- create_temporal_file(
-  spatial_file_path = "reef_simulation_data/my_reef_sites.RDS",
-  connectivity_file_path = "reef_simulation_data/connectivity.RDS",
-  output_path = "reef_simulation_data/temporal_simulation.RDS",
-  start_year = 2020,
-  end_year = 2050,
-  n_replicates = 10,
-  egg_range = c(100, 1000),
-  temp_growth_range = c(0.9, 1.1)
+run_cscape(
+  scenario_id    = 11041201,
+  fpath          = "D:/model_runs/01_MyProject",
+  draw           = NA,      # NA = mean demography; an integer = that posterior draw
+  cyclone_rep    = 1,
+  rubble_handle  = FALSE,
+  export_adria   = FALSE,   # also write an ADRIA-format export
+  use_cached_ipm = TRUE,    # reuse cached IPM predictions where available
+  dry_run        = FALSE    # TRUE = assemble and return InputData, run nothing
 )
 ```
 
-### Available Reef Scenarios
+`dry_run = TRUE` is the fastest way to check that a scenario row, its file paths and its
+intervention setup are all valid before committing to a long run.
 
-| Scenario | Sites | Description | Use Case |
-|----------|-------|-------------|----------|
-| **"simple_4sites"** | 4 | Shallow/deep × sheltered/exposed design | Testing depth and exposure effects |
-| **"simple_3sites"** | 3 | Basic configuration with uniform depth | Quick testing and development |
-| **"complex_9sites"** | 9 | Three reefs with varied characteristics | Multi-reef connectivity studies |
+### Batches and posterior draws
 
-#### Site Design: "simple_4sites"
-```
-Site1_S_S: Shallow (3m) + Sheltered (0.1 m/s) - Back reef habitat
-Site2_S_E: Shallow (3m) + Exposed (0.3 m/s)   - Crest habitat  
-Site3_D_S: Deep (12m) + Sheltered (0.1 m/s)   - Sheltered slope
-Site4_D_E: Deep (12m) + Exposed (0.3 m/s)     - Open slope
-```
+`run_cscape_batch()` runs every combination of scenarios and posterior draws. The behaviour
+you get is determined by `draws` and `parallel`:
 
-### Connectivity Matrix Structure
-
-**Spawning Corals** (first 5 coral types):
-- Low self-recruitment (~0.1%)
-- Long-distance dispersal capability
-- Minimal neighbor connectivity
-
-**Brooding Corals** (last coral type):
-- High self-recruitment (~13-25%)
-- Distance-based neighbor recruitment
-- Limited dispersal range (configurable threshold)
+| `draws` | `parallel` | Behaviour |
+|---------|-----------|-----------|
+| `NA` | `FALSE` | Scenarios sequentially, mean demography |
+| vector | `FALSE` | Every scenario × draw, sequentially |
+| `NA` | `TRUE` | Scenarios in parallel, mean demography |
+| vector | `TRUE` | Full scenario × draw grid in parallel |
 
 ```r
-# Example: Check connectivity patterns
-print(conn_matrix[,,1])  # Spawning coral connectivity
-print(conn_matrix[,,6])  # Brooding coral connectivity
+# Several scenarios, mean demography, sequential — good for a first pass
+run_cscape_batch(scenarios = c(11041201, 11041202, 11041203), fpath = fpath)
 
-# Verify probability constraints (column sums ≤ 1)
-apply(conn_matrix, c(2,3), sum)
+# One scenario across 100 posterior draws, 4 cores
+run_cscape_batch(11041201, fpath, draws = 1:100, parallel = TRUE, n_cores = 4)
+
+# Full grid
+run_cscape_batch(c(11041201, 11041202), fpath,
+                 draws = 1:50, parallel = TRUE, n_cores = 8)
+
+# Inspect the inputs for every combination without running anything
+inputs <- run_cscape_batch(c(11041201, 11041202), fpath, dry_run = TRUE)
 ```
 
-### Temporal Simulation Arrays
+`cyc_seq` optionally maps each draw to a cyclone replicate; if `NULL`, `cyclone_rep = 1`
+throughout. Parallel runs require `foreach` and `doParallel`.
 
-The temporal simulation creates three 4D arrays:
+Memory, not CPU, is usually the binding constraint — each worker holds its own copy of the
+IPMs and the output array. Start with 2 cores and scale up while watching memory.
 
-1. **Disturbances**: `[years, sites, replicates, disturbance_types]`
-   - DHW events, cyclones, COTS outbreaks
-   - User-defined disturbance rules
+### Year-by-year control
 
-2. **Eggs**: `[years, sites, replicates, coral_types]`
-   - Larval recruitment based on connectivity
-   - Stochastic variation across replicates
-
-3. **Temperature Growth**: `[years, sites, replicates, coral_types]`
-   - Temperature-dependent growth multipliers
-   - Environmental variation
+For interactive experiments (e.g. changing carrying capacity mid-run):
 
 ```r
-# Example: Examine temporal structure
-str(temporal_data, max.level = 2)
+input_data <- run_cscape(11041201, fpath, dry_run = TRUE)
 
-# Check disturbance patterns
-temporal_data$disturbances[1:5, , 1, "DHW"]  # DHW in first 5 years
+main_envir <- initialise_simulation(input_data, rubble_handle = FALSE)
 
-# Check larval connectivity
-temporal_data$eggs[1, , 1, "acro_table"]     # Acropora larvae, year 1
+for (year in 2008:2012) run_single_year(year, main_envir)
+
+main_envir$kappa <- main_envir$kappa * 0.9      # knock K down 10%
+
+for (year in 2013:2018) run_single_year(year, main_envir)
+
+save_outputs(main_envir$out_array, main_envir$input_data, draw = NA)
 ```
 
-### Custom Parameters
+`run_all_years(main_envir)` runs the remainder in one call.
+
+---
+
+## Output structure
+
+Each run writes one `.rds` file to `<fpath>/model_outputs/`, named
+
+```
+Array_scenario_<ID>_draw_<DRAW>.rds
+```
+
+It contains a single **6-dimensional array**:
+
+```
+out_array[year, site, intervened, ft, enhancement, value]
+```
+
+| # | Dimension | Levels | Notes |
+|---|-----------|--------|-------|
+| 1 | `year` | `Year_Start - 1` … `Year_End` | **Index 1 is the initial state**, not a simulated year |
+| 2 | `reef_siteid` | one per site | e.g. `Moore_16071_Crest_2` |
+| 3 | `intervened` | `"no"`, `"yes"` | the non-intervened and intervened sub-areas of each site |
+| 4 | `ft` | 6 | `acro_table`, `acro_corym`, `corym_non_acro`, `small_massive`, `large_massive`, `brooder` |
+| 5 | `enhancement` | e.g. 14 | thermal tolerance classes, set by `HeatToleranceGroups` |
+| 6 | `value` | 107 | see below |
+
+**The year dimension starts one slot early.** Slot 1 holds the population initialised to the
+carrying-capacity targets *before* the year loop runs; the first simulated year is slot 2.
+When plotting, either drop index 1 or label it "initial conditions".
+
+**Each site is split in two** along the `intervened` dimension. For whole-site totals, sum
+(or average, depending on the metric) across `"no"` and `"yes"`.
+
+**The 107 `value` slots:**
+
+| Index | Contents |
+|-------|----------|
+| 1 | Coral cover (proportional) |
+| 2 | External eggs received (from outside the modelled cluster) |
+| 3 | Internal settlers received (from within the cluster) |
+| 4 | Internal eggs produced at this site |
+| 5 | Internal larvae produced at this site (zero for most timesteps — converted straight to settlers) |
+| 6 | Total settlers after the density-dependent cap |
+| 7–106 | 100 continuous size classes, corresponding to the `meshpoints` in the demography files |
+| 107 | Lambda (per-timestep population growth rate) |
+
+> **Lambda is not populated by default** — computing it is expensive and the code leaves it
+> at zero. Enable it in `taxa_loop()` by setting `lambda_i <- lambda(ipm_pd_mat)`.
+
+---
+
+## Working with results
 
 ```r
-# Custom reef scenario
-custom_reef_data <- create_example_reef_data(
-  scenario = "simple_4sites",
-  base_coords = c(147.7, -18.2),  # Great Barrier Reef coordinates
-  area_m2 = 50000,                # Larger reef areas
-  k_percent = 75,                 # Lower carrying capacity
-  zone_type = "Marine Park Zone"  # Different protection level
-)
+out_array <- readRDS(file.path(fpath, "model_outputs",
+                               "Array_scenario_11041201_draw_NA.rds"))
 
-# Custom connectivity parameters
-conn_matrix <- create_connectivity_matrix(
-  # ... file paths ...
-  neighbor_threshold = 5000,      # 5km connectivity range
-  brood_site_value = 0.4,         # 40% brooder self-recruitment
-  spawn_rec = 0.002               # 0.2% spawner self-recruitment
-)
+# 1. Coral cover (value index 1), non-intervened portion only
+cover_df <- as.data.frame.table(out_array[, , "no", , , 1])
+cover_df$year <- as.numeric(as.character(cover_df$year))
+cover_df$scn  <- as.factor(11041201)
 
-# Custom disturbance scenarios
-custom_disturbances <- list(
-  list(disturbance = "DHW", years = seq(2025, 2050, 3), value = 10),
-  list(disturbance = "cyclone", years = c(2027, 2035, 2043), value = 4),
-  list(disturbance = "COTS_1", years = seq(2030, 2050, 10), value = 2)
-)
+# 2. Continuous size-class abundances (value indices 7:106)
+size_df <- as.data.frame.table(out_array[, , "no", , , 7:106])
+names(size_df)[names(size_df) == "Freq"] <- "abundance"
 
-temporal_data <- create_temporal_file(
-  # ... file paths ...
-  update_rules = custom_disturbances,
-  egg_range = c(500, 2000),       # Higher larval production
-  temp_growth_range = c(0.8, 1.3) # More temperature variation
-)
+# Total cover through time (drop the initial-conditions slot)
+total_cover <- apply(out_array[-1, , , , , 1], 1, sum, na.rm = TRUE)
+plot(total_cover, type = "l", xlab = "Year", ylab = "Total coral cover")
 ```
 
-### Integration with Main c_scape Model
+**ADRIA export.** `export_for_adria()` converts an output array to the ADRIA indicator
+format; `quick_export_for_adria(scenario_id, fpath, draw)` does the load-and-convert in one
+step, and `validate_adria_export()` checks the result. Passing `export_adria = TRUE` to
+`run_cscape()` exports automatically after the run.
 
-```r
-# Create compatible data structure
-results <- create_complete_simulation_data(
-  scenario = "simple_4sites",
-  output_dir = "cscape_input_data"
-)
+> **TODO (pre-release):** the previous README documented `PostProcessing/` scripts for array
+> combination and NetCDF export. Confirm whether those still exist in the released repo, and
+> either restore that section or drop it.
 
-# Files created for c_scape integration:
-# - reef_sites_simple_4sites.RDS     (spatial data)
-# - connectivity_simple_4sites.RDS   (connectivity matrix)  
-# - temporal_simulation_simple_4sites.RDS (disturbance/environment)
+---
 
-# These files can be loaded directly into the main c_scape simulation by:
-# 1. Adding the file paths in the ScenarioID.xlsx table
-# 2. Setting fpath to the cscape_input_data folder directory path
+## Architecture
 
-# File paths for ScenarioID.xlsx columns:
-# Spatial_file: cscape_input_data/reef_sites_simple_4sites.RDS
-# Connectivity_file: cscape_input_data/connectivity_simple_4sites.RDS
-# Disturbance_file: cscape_input_data/temporal_simulation_simple_4sites.RDS
-
-# Set data path in your simulation script- execution/run_sim_local.R
-fun_path <- "C:/cscape/"                    # C-scape code location  
-fpath <- "D:/my_project/cscape_input_data/" # Folder containing the generated files
-```
-
-### Output File Formats
-
-- **RDS**: Native R format for direct loading
-- **RData**: Legacy R format for compatibility
-- **GeoJSON**: Web-compatible spatial format
-- **Shapefile**: GIS-compatible spatial format  
-- **CSV**: Human-readable tabular format
-
-### Performance Notes
-
-- **Memory usage**: Temporal arrays scale with years × sites × replicates
-- **Processing time**: Connectivity calculation is O(n²) with number of sites
-- **File sizes**: Full workflow with 4 sites, 30 years, 10 replicates ≈ 50MB
-
-## High-Performance Computing (HPC)
-
-### HPC Workflow Overview
-
-The HPC workflow uses a two-step process:
-1. **Submit SLURM batch script** (`.sh` file) - defines resources and job configuration
-2. **SLURM executes R script** (`run_sim_hpc.R`) - runs the actual C-scape simulation
-
-```bash
-# Step 1: Submit the job (with optional scenario extension parameter)
-sbatch my_cscape_job.sh          # Uses default extension (0)
-sbatch my_cscape_job.sh 2        # Uses extension 2 (adds 2000 to scenario IDs)
-
-# Step 2: SLURM automatically runs the R script with your parameters
-# (You don't run the R script directly)
-
-# The optional parameter works like this:
-# - No parameter: extension = 0 (scenarios use base IDs)
-# - One parameter: extension = that number × 1000 added to scenario IDs
-```
-
-### Package Management for Clusters
-
-**`hpc_setup_shared_Rlibs_4.1.3.R`** - HPC Package Installation Script
-
-- **Shared Library**: Sets up `/export/project/IPMF/shared_R_libs/R_4.1.3` for cluster-wide package access
-- **Version Locking**: Installs specific package versions for reproducibility (e.g., brms 2.22.0, Matrix 1.5-1)
-- **CRAN Mirror**: Uses CSIRO mirror for Australian HPC systems
-- **Automated Management**: Only installs missing/outdated packages, handles errors gracefully
-
-### HPC Execution
-
-**`execution/run_sim_hpc.R`** - Cluster Execution Script
-
-1. Single Job Pattern: Each job runs one scenario with parallel draws (uses parallel execution pattern internally)
-2. Multi-Job Submission: Multiple jobs submitted to different nodes for different scenarios (scenarios run in parallel across the cluster)
-3. Command Line: Takes arguments for scenario range, draw range, and system paths
-4. Cluster Integration: Designed for job submission systems (e.g., Torque, Slurm)
-5. Resource Management: Configurable cores and memory allocation
-
-### HPC Usage Example
-
-```bash
-# Submit HPC job (this is inside your SLURM batch script .sh file)
-srun Rscript -e ".libPaths(c('$SHARED_R_LIBS', .libPaths())); source('execution/run_sim_hpc.R')" \
-    1 100 "$CUSTOM_FLAG" "${SLURM_ARRAY_TASK_ID}" \
-    /export/home/user/cscape \
-    /export/project/IPMF/model_runs/data \
-    FALSE 1 FALSE \
-    project_name/site_name
-```
-
-**Arguments (these are specified inside the SLURM .sh script):**
-
-1. `f_sim` - First posterior draw (1)
-2. `t_sim` - Last posterior draw (100) 
-3. `scn_extension` - Scenario offset (`"$CUSTOM_FLAG"` from bash script parameter)
-4. `scn` - Base scenario ID (`"${SLURM_ARRAY_TASK_ID}"`)
-5. `fun_path` - Path to C-scape code
-6. `fpath` - Path to simulation data
-7. `Interventions` - Enable interventions (FALSE)
-8. `Cores` - Number of cores (1)
-9. `RubbleHandle` - Handle rubble dynamics (FALSE)
-10. `WorkingFolder` - Working directory name
-
-## HPC Batch Job Parameters
-
-When running c_scape simulations on High-Performance Computing (HPC) clusters, the system uses both SLURM batch job parameters and R script arguments to configure and execute simulations.
-
-### SLURM Batch Job Configuration
-
-The SLURM batch script (`.sh` file) defines the computational resources and job management settings:
-
-#### Job Specifications
-```bash
-#SBATCH --job-name=HeronNA              # Job name (appears in queue listings)
-#SBATCH --mail-type=BEGIN,END,FAIL      # Send email notifications for job events
-#SBATCH --mail-user=your.email@aims.gov.au  # Email address for notifications
-```
-
-#### Resource Allocation
-```bash
-#SBATCH -t 500                          # Time limit in minutes (500 = 8h 20min)
-#SBATCH -N 1                            # Number of compute nodes (1 node)
-#SBATCH --ntasks-per-node=1             # Number of tasks per node (1 task)
-#SBATCH --mem-per-cpu=32gb              # Memory per CPU core (32GB)
-#SBATCH --exclude=hpc-c004              # Exclude specific problematic nodes
-```
-
-#### Output Management
-```bash
-#SBATCH -e /path/to/logs/slurm-%A_%a.out    # Error output file location
-#SBATCH -o /path/to/logs/slurm-%A_%a.out    # Standard output file location
-```
-- `%A` = Job array master job ID
-- `%a` = Job array task ID (for array jobs)
-
-### R Script Command Line Arguments
-
-The `run_sim_hpc.R` script accepts 10 command-line arguments that control simulation parameters:
-
-#### Usage Pattern
-```bash
-Rscript run_sim_hpc.R [f_sim] [t_sim] [scn_extension] [scn] [fun_path] [fpath] [Interventions] [Cores] [RubbleHandle] [WorkingFolder]
-```
-
-#### Parameter Explanations
-
-| Position | Parameter | Type | Description | Example |
-|----------|-----------|------|-------------|---------|
-| 1 | `f_sim` | Integer | **First posterior draw** - Starting simulation replicate number | `1` |
-| 2 | `t_sim` | Integer | **Last posterior draw** - Ending simulation replicate number | `20` |
-| 3 | `scn_extension` | Integer | **Scenario multiplier** - Multiplied by 1000 to offset scenario IDs | `0` (= 0×1000) |
-| 4 | `scn` | Integer | **Base scenario ID** - Added to extension to get final scenario ID | `1` |
-| 5 | `fun_path` | String | **Code directory** - Path to c_scape source code | `/path/to/cscape` |
-| 6 | `fpath` | String | **Data directory** - Path to simulation data and outputs | `/path/to/data` |
-| 7 | `Interventions` | Boolean | **Enable interventions** - Whether to include coral deployment/fogging | `TRUE` or `FALSE` |
-| 8 | `Cores` | Integer | **CPU cores** - Number of parallel processing cores to use | `4` |
-| 9 | `RubbleHandle` | Boolean | **Rubble dynamics** - Whether to include rubble habitat dynamics | `TRUE` or `FALSE` |
-| 10 | `WorkingFolder` | String | **Working directory** - Relative path for organizing outputs | `project_name/site_name` |
-
-### Real Example Breakdown
-
-Using the provided example:
-```bash
-srun Rscript -e ".libPaths(c('$SHARED_R_LIBS', .libPaths())); source('execution/run_sim_hpc.R')" \
-    NA NA  0 $SLURM_ARRAY_TASK_ID \
-    /export/home/a-e/acresswe/gits/cscape_250806 \
-    /export/project/IPMF/model_runs/18_AnnaDemographyPapers/03_HeronIslandCluster \
-    FALSE 1 FALSE \
-    18_AnnaDemographyPapers/03_HeronIslandCluster
-```
-
-**Parameter Translation:**
-- `f_sim` = `NA` → Use default/single simulation
-- `t_sim` = `NA` → Use default/single simulation  
-- `scn_extension` = `"0"` → No scenario offset (0 × 1000 = 0)
-- `scn` = `"${SLURM_ARRAY_TASK_ID}"` → Scenario ID from SLURM array task or you can specify it inside the slurm script
-- `fun_path` = `/export/home/a-e/acresswe/gits/cscape_250806` → Source code location
-- `fpath` = `/export/project/IPMF/model_runs/18_AnnaDemographyPapers/03_HeronIslandCluster` → Data location
-- `Interventions` = `FALSE` → No coral interventions
-- `Cores` = `1` → Single-core processing
-- `RubbleHandle` = `FALSE` → No rubble dynamics
-- `WorkingFolder` = `18_AnnaDemographyPapers/03_HeronIslandCluster` → Output organization
-
-### Scenario ID Calculation
-
-The final scenario ID is calculated as:
-```
-Final_Scenario_ID = scn + (scn_extension × 1000)
-```
-
-**Examples:**
-
-- `scn=5`, `scn_extension=1` → Final ID = 5 + (1×1000) = **1005**
-- `scn=15`, `scn_extension=2` → Final ID = 15 + (2×1000) = **2015**
-
-This system allows organizing scenarios into groups of 1000 for different simulation campaigns.
-
-### SLURM Array Jobs
-
-For running multiple scenarios simultaneously, use SLURM array jobs:
-
-```bash
-#SBATCH --array=1-10                    # Run scenarios 1 through 10
-#SBATCH --array=1-5:2                   # Run scenarios 1, 3, 5 (every 2nd)
-#SBATCH --array=420-430                 # Run scenarios 420 through 430
-```
-
-The `$SLURM_ARRAY_TASK_ID` variable automatically provides the scenario number to each job.
-
-You can also specify the SCN number inside the SLURM script by specifying the 4th  parameters (e.g., 1:600) as shown below
-
-```bash
-srun Rscript -e ".libPaths(c('$SHARED_R_LIBS', .libPaths())); source('execution/run_sim_hpc.R')" \
-    NA NA 0 1:600 \
-    /export/home/a-e/acresswe/gits/cscape_250806 \
-    /export/project/IPMF/model_runs/18_AnnaDemographyPapers/03_HeronIslandCluster \
-    FALSE 1 FALSE \
-    18_AnnaDemographyPapers/03_HeronIslandCluster
-```
-
-### Resource Planning Guidelines
-
-#### Memory Requirements
-- **Small simulations** (≤20 sites, ≤50 years): 8-16 GB
-- **Medium simulations** (20-100 sites, 50-100 years): 16-32 GB  
-- **Large simulations** (>100 sites, >100 years): 32-64 GB
-
-#### Core Allocation
-- **Single-core** (`Cores=1`): Most memory-efficient, slower
-- **Multi-core** (`Cores=4-8`): Faster parallel draws, more memory needed
-- **High-core** (`Cores>8`): Only beneficial for very large uncertainty analyses
-
-### Common Configuration Patterns
-
-#### Development/Testing
-```bash
-# Small test run
-#SBATCH -t 60                          # 1 hour
-#SBATCH --mem-per-cpu=8gb              # 8GB memory
-# Parameters: 1 1 0 1 [paths] FALSE 1 FALSE [folder]
-```
-
-#### Batch Production - Multiple Scenarios
-```bash
-# Array job for scenarios 400-450
-#SBATCH --array=400-450
-#SBATCH -t 240                         # 4 hours per scenario
-#SBATCH --mem-per-cpu=32gb             # 32GB memory
-# Parameters: 1 10 0 ${SLURM_ARRAY_TASK_ID} [paths] TRUE 2 FALSE [folder]
-```
-
-### Monitoring and Troubleshooting
-
-#### Check Job Status
-```bash
-squeue -u $USER                        # View your jobs
-sacct -j JOBID                         # Job accounting info
+Each simulated year loops over sites, and within each site over coral functional types.
+`ipm_pred()` handles growth, survival and fecundity for one site × type × year; the
+disturbance modules apply mortality.
 
 ```
-
-#### Common Issues and Solutions
-
-1. **Out of Memory**
-   - Increase `--mem-per-cpu`
-   - Reduce `Cores` parameter
-   - Use fewer simultaneous draws
-
-2. **Time Limit Exceeded**
-   - Increase `-t` time limit
-   - Reduce simulation complexity
-   - Split into smaller jobs
-
-3. **File Path Errors**
-   - Verify all paths are absolute
-   - Check file permissions
-   - Ensure shared library paths are correct
-
-4. **Node Exclusions**
-   - Use `--exclude=nodename` for problematic nodes
-   - Check cluster status with system administrators
-
-## Core Function Workflow
-
-### 1. `execution/run_sim_local.R` - Main Controller
-- Sets configuration parameters (RUN_TYPE, scenarios, cores)
-- Loads required packages and functions
-- Routes execution to appropriate run script
-- Manages parallel processing setup/cleanup
-
-### 2. Modular Run Scripts - Execution Engines
-- **`execution/run_sim_single.R`**: Sequential execution with mean demography
-- **`execution/run_sim_parallel.R`**: Parallel uncertainty analysis per scenario
-- **`execution/run_sim_batch_single.R`**: Parallel scenario comparison
-- **`execution/run_sim_batch_parallel.R`**: Full parallel execution
-
-### 3. `cscape_sim()` - Core Simulation Engine
-- Loads spatial data, disturbance time series, and connectivity matrices
-- Initializes IPM parameters and population arrays
-- Orchestrates annual loops across all sites and coral types
-
-### 4. `ipm_pred()` - Single Timestep Dynamics
-- Processes larval recruitment with juvenile caps
-- Applies disturbance mortality (DHW, cyclones, COTS)
-- Updates population structure using IPM transitions
-- Handles intervention effects (coral additions, fogging)
-
-### 5. Annual Loop Structure
-```
-For each year:
-  For each site:
-    For each coral functional type:
-      Apply ipm_pred() → population update
-      Calculate connectivity (larval dispersal)
-      Update thermal tolerance distributions
-```
-### 6 Year by Year run
-```
-replace 'cscape_sim(InputData, fun_path)' in your run_sim_single with the below
-
-source("modules/run_year.R")
-
-MainEnvir <- initialise_simulation(InputData, fun_path)
-# Run first 5 years
-for (year in 2008:2012) {
-  run_single_year(year, MainEnvir)
-}
-
-# Modify kappa mid-simulation
-MainEnvir$kappa <- MainEnvir$kappa * 0.9
-
-# Run remaining years
-for (year in 2013:2018) {
-  run_single_year(year, MainEnvir)
-}
-
-save_outputs(MainEnvir$out_array, MainEnvir$InputData, NA)
-```
-## Output Structure
-
-Each scenario run in C~scape produces a single `.rds` file containing a **6-dimensional array**:
-
-[Years × Sites × Intervention × Coral Types × Thermal Classes × Life Stages]
-
-
-Dimensions:
-
-1. **Years** (e.g., 2007–2100)  
-2. **Sites**  
-3. **Intervention status** ("yes"/"no")  
-4. **Coral functional types** (6)  
-5. **Thermal tolerance classes** (14)  
-6. **Life stages** (107 categories)
-
-Life-stage indices include:
-
-- coral cover  
-- larval production  
-- settlers  
-- eggs  
-- thermal class distribution  
-- λ (population growth rate)  
-- 100 size classes for each coral type  
-
-These arrays are saved to:
-
-
-
-model_outputs/<scenario_folder>/
-
-
-## Understanding Results
-
-### Basic Analysis
-```r
-# Load results
-results <- readRDS("model_outputs/scenario_11041201_output.rds")
-
-# Total coral cover by year
-total_cover_by_year <- apply(results, 1, sum, na.rm = TRUE)
-plot(total_cover_by_year, type = "l", 
-     xlab = "Year", ylab = "Total Coral Cover")
-
-# Coral cover by site and year
-site_cover <- apply(results, c(1,2), sum, na.rm = TRUE)
-matplot(site_cover, type = "l", 
-        xlab = "Year", ylab = "Coral Cover by Site")
+run_cscape() / run_cscape_batch()
+└── cscape_sim()
+    ├── load_reef_spatial() / load_reef_temporal() / load_connectivity() / load_interventions()
+    ├── initialise_ipm_predict() ── initialise_ipm_cached()
+    ├── initialise_arrays() ── initialise_populations()
+    ├── annual_loop()                       [per year]
+    │   └── site_loop()                     [per site]
+    │       └── taxa_loop()                 [per functional type]
+    │           └── ipm_pred()
+    │               ├── create_ipm()
+    │               ├── create_dhw()        heat stress
+    │               ├── cots_mortality()    COTS predation
+    │               └── cyclone mortality
+    └── save_outputs()
 ```
 
-### Post-Processing Tools
+| Area | Files | Key functions |
+|------|-------|---------------|
+| Entry points | `run_cscape.R` | `run_cscape()`, `run_cscape_batch()` |
+| Simulation engine | `cscape_sim.R`, `annual_site_taxa_loops.R`, `run_year.R` | `cscape_sim()`, `annual_loop()`, `site_loop()`, `taxa_loop()`, `initialise_simulation()`, `run_single_year()`, `run_all_years()` |
+| IPM & demography | `create_ipm.R`, `ipm_pred.R`, `initialise_ipm.R`, `initialise_IPMpredict.R` | `create_ipm()`, `ipm_pred()`, `initialise_ipm_cached()`, `initialise_ipm_predict()` |
+| Disturbances | `dhw_mortality.R`, `cots_mortality.R` | `create_dhw()`, `cots_mortality()` |
+| Interventions | `intervention_setup.R` | `setup_coral_addition()`, `setup_cooling_shading()` |
+| Data I/O | `load_data.R`, `save_outputs.R` | `load_reef_spatial()`, `load_connectivity()`, `save_outputs()`, `export_for_adria()` |
+| Utilities | `ancillary_functions.R`, `initialise_arrays.R` | `to_area()`, `to_diameter()`, `get_tcover()`, `initialise_arrays()` |
+| Example data | `simulate_reef.R` | `create_example_project()`, `create_simulated_reef_data()`, `create_connectivity_matrix()`, `create_temporal_file()` |
 
-C-scape includes comprehensive post-processing capabilities:
-
-#### Array Combination & Merging
-```r
-# Combine multiple simulation outputs
-source("PostProcessing/array_combine/6_ArrayCombine_Local.R")
-source("PostProcessing/array_combine/6_ArrayCombine_HPC.R")
-
-# For combining results from:
-# - Multiple scenarios
-# - Multiple uncertainty draws  
-# - Multiple intervention types
-```
-
-#### NetCDF Export
-```r
-# Convert to NetCDF format for analysis/sharing
-source("PostProcessing/netcdf_creation/6_Combined_NetCDF_Local.R")
-source("PostProcessing/netcdf_creation/6_Combined_NetCDF_HPC.R")
-
-# Creates standardized NetCDF files with:
-# - Temporal dimensions
-# - Spatial coordinates
-# - Metadata descriptions
-# - Cross-platform compatibility
-```
-## Benchmark in Julia
-```r
-using BenchmarkTools
-
-# Method 1: Simple timing
-@time CscapeJulia.run_cscape(1, fpath)
-
-# Method 2: More accurate
-@elapsed CscapeJulia.run_cscape(1, fpath)
-
-# in R: Using tictoc
-library(tictoc)
-tic()
-source("execution/run_sim_local.R")
-toc()
-
-
-```
-
+---
 
 ## Troubleshooting
 
-### Common Issues
+| Symptom | Likely cause / fix |
+|---------|--------------------|
+| `ScenarioID.xlsx not found in fpath` | `fpath` must point at the *project* folder, not `data/` |
+| `Scenario id <n> not found` | The `ID` column in `ScenarioID.xlsx` doesn't contain that ID (check for text-vs-number formatting in Excel) |
+| Subscript out of bounds when loading connectivity | Site names in the connectivity dimnames don't match `reef_siteid` in the spatial file |
+| Coral cover collapses or explodes immediately | Check the connectivity orientation (rows = destination) and that `init_cover` is a *proportion of K*, not raw cover |
+| `all connections are in use` | `options(connections = 200); closeAllConnections()` before a parallel run |
+| Out of memory during parallel runs | Reduce `n_cores`, or run draws sequentially |
+| Simulation completes but nothing is written | Check `model_outputs/` exists and `input_data$output` is `TRUE` |
+| Very slow first run | IPM construction dominates; leave `use_cached_ipm = TRUE` so subsequent runs reuse the cache |
 
-1. **Connection Errors** (`all connections are in use`)
-   ```r
-   # Add to run scripts:
-   options(connections = 200)
-   closeAllConnections()
-   ```
+---
 
-2. **Memory Issues** (especially with `batch_parallel`)
-   - Reduce `N_CORES` or use `parallel` instead
-   - Monitor memory usage with Task Manager
+## Citation, support and licence
 
-3. **File Path Issues**
-   - Ensure all paths use forward slashes (`/`) or double backslashes (`\\`)
-   - Verify data directory structure matches expectations
+**Citation**
 
-4. **Very slow performance**
-   - Start with `scenario_list <- c(11041201)` (just one scenario)
-   - Use `sim_seq <- 1:2` (minimal uncertainty)
-   - Set `N_CORES <- 1` initially
+> **TODO (pre-release):** 
 
-5. **Simulation runs but no results**
-   - Check `model_outputs/` folder exists
-   - Verify scenario IDs match those in `ScenarioID.xlsx`
-   - Look for error messages in the R console
+**Support and contributions**
 
+Please raise an issue on GitHub if you find a bug or would like to contribute an enhancement.
 
+**Licence**
 
+MIT. See [`LICENSE`](LICENSE).
 
-## Development Notes
+**Acknowledgement**
 
-- **Modular architecture** allows flexible scenario configuration and execution
-- **Bayesian demographic models** fitted using `brms` package
-- **Supports large-scale batch simulations** with intervention modeling
-- **HPC-compatible** for cluster computing environments
-- **Connection management** built-in for parallel processing stability
-
-## Citation and Acknowledgments
-
-C~scape is developed by researchers at the **Australian Institute of Marine Science (AIMS)**. 
-
-## Support and Contributions
-
-Please raise an issue on GitHub or contact the development team if you encounter bugs, or if you'd like to contribute enhancements.
-
-## License
-
-MIT License
+C~scape is developed by researchers at the Australian Institute of Marine Science (AIMS).

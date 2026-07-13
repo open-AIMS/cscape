@@ -1,39 +1,48 @@
 Package: cscape
-Title: What the Package Does (One Line, Title Case)
-Version: 0.0.0.9000
-Authors@R: 
-    person("First", "Last", , "first.last@example.com", role = c("aut", "cre"))
-Description: What the package does (one paragraph).
+Title: Spatially Explicit Coral Metacommunity Modelling
+Version: 1.0.0
+Authors@R: c(
+    person("Vanessa", "Haller", , "v.haller@aims.gov.au", role = "aut"),
+    person("Anna", "Cresswell", , "a.cresswell@aims.gov.au", role = "aut"),
+    person("Juan", "Ortiz", , "j.oritz@aims.gov.au", role = "aut"),
+    person("Diego", "Barneche", , "d.barneche@aims.gov.au", role = "aut"),
+    person("Justin", "Moore", , "j.moore@aims.gov.au", role = "aut"),
+    person("Osayande Pascal", "Omondiagbe", , "pascalomondiagbe@gmail.com", role = c("aut", "cre")),
+    person("Daphne", "Oh", , "d.oh@aims.gov.au", role = "ctb"),
+    person("Australian Institute of Marine Science", role = "cph")
+    )
+Description: Simulates coral cover, size-structured demography, disturbance
+    impacts and restoration interventions across reef sites over decadal
+    timescales. Coral populations are represented with Integral Projection
+    Models fitted to field data, coupled across space by larval connectivity
+    and forced by heat stress, cyclones and Crown-of-Thorns Starfish.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.2
+RoxygenNote: 7.3.3
 Depends: 
     R (>= 4.4)
 Imports:
     abind,
-    beepr,
     brms,
     data.table,
     digest,
+    doParallel,
     dplyr,
-    JuliaCall,
+    foreach,
     magrittr,
     matrixStats,
-    plotly,
-    popbio,
-    R.matlab,
     readxl,
-    remotes,
+    sf,
     tictoc,
-    dplyr
+    writexl
 Suggests:
-    usethis,
+    JuliaCall,
     knitr,
     rmarkdown,
-    testthat (>= 3.0.0)
+    testthat (>= 3.0.0),
+    usethis
 VignetteBuilder: knitr
-URL: https://open-aims.github.io/cscape/
-BugReports: https://github.com/open-aims/cscape/issues
+URL: https://open-aims.github.io/c-scape/
+BugReports: https://github.com/open-AIMS/c-scape/issues
 Config/testthat/edition: 3
-LazyData: true
