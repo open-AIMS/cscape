@@ -2,31 +2,37 @@
 % Please edit documentation in R/initialise_ipm.R
 \name{initialise_ipm_cached}
 \alias{initialise_ipm_cached}
-\title{Initialise IPMpredict with Caching}
+\title{Initialise ipm_predict with Caching}
 \usage{
 initialise_ipm_cached(
-  InputData,
+  input_data,
   fts,
   reef_spatial,
   draw,
-  force_recompute = FALSE
+  force_recompute = FALSE,
+  verbose = TRUE,
+  ...
 )
 }
 \arguments{
-\item{InputData}{InputData list}
+\item{input_data}{input_data \code{\link[base]{list}}.}
 
-\item{fts}{Functional types}
+\item{fts}{Coral functional types.}
 
-\item{reef_spatial}{Reef spatial data}
+\item{reef_spatial}{Reef spatial data.}
 
-\item{draw}{Draw number (NA for mean demography)}
+\item{draw}{\code{\link[base]{integer}}. Draw number (NA for mean demography).}
 
-\item{force_recompute}{Force recomputation ignoring cache}
+\item{force_recompute}{\code{\link[base]{logical}}. Force recomputation even
+when a cached result exists (defaults to FALSE).}
+
+\item{verbose}{\code{\link[base]{logical}}, whether to print messages.}
+
+\item{...}{Additional arguments passed to \code{\link{initialise_ipm_predict}}}
 }
 \value{
-IPMpredict object
+ipm_predict object
 }
 \description{
-Extracted from cscape_sim.R lines 159-207
-Handles hash-based caching of IPMpredict computation.
+Handles hash-based caching of ipm_predict computation.
 }

@@ -4,16 +4,17 @@
 \alias{to_area}
 \title{Transform between areas and diameters}
 \usage{
-to_area(x)
+to_area(diameter)
 }
 \arguments{
-\item{x}{Numeric. Diameter values to convert.}
+\item{diameter}{Numeric. Diameter values to convert.}
 }
 \value{
-Numeric. Corresponding circular areas (π*(x/2)²).
+Numeric. Corresponding circular areas.
 }
 \description{
-Calculates the area of a circle given its diameter using the formula π*(d/2)².
+Calculates the area of a circle given its diameter using the
+formula pi * (diameter / 2)^2.
 }
 \details{
 Converts coral diameter measurements to circular area.

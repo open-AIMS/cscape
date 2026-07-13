@@ -4,13 +4,14 @@
 \alias{load_reef_spatial}
 \title{Load Reef Spatial Data}
 \usage{
-load_reef_spatial(InputData)
+load_reef_spatial(input_data)
 }
 \arguments{
-\item{InputData}{InputData list}
+\item{input_data}{input_data list}
 }
 \value{
-List with reef_spatial, site_names, nsites, kappa, reef_areas, site_depth
+List with reef_spatial, site_names, nsites, kappa, reef_areas,
+site_depth.
 }
 \description{
 Extracted from cscape_sim.R lines 71-102

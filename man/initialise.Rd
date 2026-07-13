@@ -2,7 +2,7 @@
 % Please edit documentation in R/ancillary_functions.R
 \name{initialise}
 \alias{initialise}
-\title{Initialize Population}
+\title{Initialize Population as function of stable stage and modelled area}
 \usage{
 initialise(ipm, target, meshpoints, polygon_area, ft, init_size)
 }
@@ -13,19 +13,22 @@ initialise(ipm, target, meshpoints, polygon_area, ft, init_size)
 
 \item{meshpoints}{Numeric vector. Size class midpoints (diameters).}
 
-\item{polygon_area}{Numeric. Area of the reef polygon in cm².}
+\item{polygon_area}{Numeric. Area of the reef polygon in cm^2.}
 
 \item{ft}{Integer. Functional type index.}
 
 \item{init_size}{Numeric vector. Initial size distribution from EcoRRAP data.}
 }
 \value{
-List. Contains initial population vector (nt0) and initial cover (ct0).
+List. Contains initial population vector (nt0) and initial cover
+(ct0).
 }
 \description{
-Creates initial population structure using stable stage distribution
-scaled to achieve target coral cover. Sets eggs, larvae, and settlers to zero.
+Creates initial population structure using stable stage
+distribution scaled to achieve target coral cover. Sets eggs, larvae, and
+settlers to zero.
 }
 \details{
-Sets initial coral population structure based on stable stage distribution and target cover.
+Sets initial coral population structure based on stable stage distribution
+and target cover.
 }

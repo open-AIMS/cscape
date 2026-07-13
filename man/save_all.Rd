@@ -6,7 +6,7 @@
 \usage{
 save_all(
   out_array,
-  InputData = NULL,
+  input_data = NULL,
   reef_spatial = NULL,
   filename = NULL,
   fpath = NULL,
@@ -14,15 +14,15 @@ save_all(
 )
 }
 \arguments{
-\item{out_array}{Output array (or MainEnvir)}
+\item{out_array}{Output array (or main_envir)}
 
-\item{InputData}{InputData list (or NULL if out_array is MainEnvir)}
+\item{input_data}{input_data list (or NULL if out_array is main_envir)}
 
 \item{reef_spatial}{Reef spatial data (or NULL to auto-load)}
 
 \item{filename}{Custom filename (without path) or full path}
 
-\item{fpath}{Data path (optional, uses InputData$rootdir_data if NULL)}
+\item{fpath}{Data path (optional, uses input_data$rootdir_data if NULL)}
 
 \item{export_adria}{Whether to export ADRIA format (default TRUE)}
 }
@@ -33,9 +33,7 @@ List with file paths
 Save both the output array and ADRIA export with matching filenames.
 }
 \examples{
-# From MainEnvir
-save_all(MainEnvir, filename = "my_run")
-
-# With explicit components
-save_all(out_array, InputData, reef_spatial, filename = "my_run")
+\dontrun{
+save_all(out_array, input_data, reef_spatial, filename = "my_run")
+}
 }

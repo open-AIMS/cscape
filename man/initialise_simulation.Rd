@@ -4,26 +4,17 @@
 \alias{initialise_simulation}
 \title{Initialise Simulation}
 \usage{
-initialise_simulation(
-  InputData,
-  fun_path,
-  RubbleHandle = FALSE,
-  use_julia_batch = FALSE
-)
+initialise_simulation(input_data, rubble_handle = FALSE)
 }
 \arguments{
-\item{InputData}{InputData list}
+\item{input_data}{input_data list}
 
-\item{fun_path}{Path to C_scape functions}
-
-\item{RubbleHandle}{Enable rubble handling}
-
-\item{use_julia_batch}{Use Julia batch IPM acceleration (default FALSE)}
+\item{rubble_handle}{Enable rubble handling}
 }
 \value{
-MainEnvir environment with all simulation state
+main_envir environment with all simulation state
 }
 \description{
-Create MainEnvir for per-timestep control.
+Create main_envir for per-timestep control.
 This allows running simulation year by year from Julia.
 }

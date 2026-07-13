@@ -4,17 +4,19 @@
 \alias{to_diameter_log}
 \title{Convert Logged Area to Diameter}
 \usage{
-to_diameter_log(x)
+to_diameter_log(log_area)
 }
 \arguments{
-\item{x}{Numeric. Log-transformed area values to convert.}
+\item{log_area}{Numeric. Log-transformed area values to convert.}
 }
 \value{
 Numeric. Corresponding diameters after exponentiating the area.
 }
 \description{
-First exponentiates the logged area, then calculates diameter using 2*√(exp(x)/π).
+First exponentiates the logged area, then calculates diameter
+using \code{\link{to_diameter}}.
 }
 \details{
-Converts log-transformed coral area measurements to equivalent circular diameter.
+Converts log-transformed coral area measurements to equivalent circular
+diameter.
 }

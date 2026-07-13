@@ -4,19 +4,23 @@
 \alias{setup_cooling_shading}
 \title{setup_cooling_shading}
 \usage{
-setup_cooling_shading(Reducer, Sites, Start, scn)
+setup_cooling_shading(reducer, sites, start, scn)
 }
 \arguments{
-\item{Reducer}{Numeric. Reduction factor applied to the population due to fogging interventions.}
+\item{reducer}{Numeric. Reduction factor applied to the population due to
+fogging interventions.}
 
-\item{Sites}{Character. A single string of site IDs separated by a slash (\code{/}) where fogging will occur.}
+\item{sites}{Character. A single string of site IDs separated by a slash
+(\code{/}) where fogging will occur.}
 
-\item{Start}{Integer. Starting year for fogging interventions.}
+\item{start}{Integer. Starting year for fogging interventions.}
 
-\item{scn}{Character. Scenario name or identifier for the fogging intervention.}
+\item{scn}{Character. Scenario name or identifier for the fogging
+intervention.}
 }
 \value{
-Data frame. A table with fogging intervention setup details for all deployment sites and years.
+Data frame. A table with fogging intervention setup details for all
+deployment sites and years.
 }
 \description{
 Creates a table to set up fogging interventions for a simulation model.

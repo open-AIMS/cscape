@@ -4,18 +4,20 @@
 \alias{create_meshpoints_list}
 \title{Create Meshpoints List}
 \usage{
-create_meshpoints_list(fts)
+create_meshpoints_list(fts, verbose = TRUE)
 }
 \arguments{
 \item{fts}{Character vector. Functional types of coral species.}
 }
 \value{
-List. Named list of meshpoint diameter vectors for each functional type.
+List. Named list of meshpoint diameter vectors for each functional
+type.
 }
 \description{
-Loads IPM_Bayes.RData files and extracts the meshpoints_diam values
-used for size class discretization in the IPMs.
+Loads \code{"ipm_bayes.RData"} files and extracts the
+\code{meshpoints_diam} values used for size class discretization in the IPMs.
 }
 \details{
-Extracts meshpoint diameter values from IPM model files for each functional type.
+Extracts meshpoint diameter values from IPM model files for each functional
+type.
 }

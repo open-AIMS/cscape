@@ -4,10 +4,10 @@
 \alias{load_reef_temporal}
 \title{Load Reef Temporal (Disturbance) Data}
 \usage{
-load_reef_temporal(InputData, rcp, fts, temp_growth_switch)
+load_reef_temporal(input_data, rcp, fts, temp_growth_switch)
 }
 \arguments{
-\item{InputData}{InputData list}
+\item{input_data}{input_data list}
 
 \item{rcp}{RCP scenario}
 

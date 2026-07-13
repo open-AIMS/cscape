@@ -4,18 +4,21 @@
 \alias{initialise_arrays}
 \title{Initialise Output Arrays}
 \usage{
-initialise_arrays(InputData, site_names, fts)
+initialise_arrays(input_data, site_names, fts, verbose = TRUE)
 }
 \arguments{
-\item{InputData}{InputData list}
+\item{input_data}{input_data \code{\link[base]{list}}.}
 
-\item{site_names}{Site names}
+\item{site_names}{Site names.}
 
-\item{fts}{Functional types}
+\item{fts}{Coral functional types.}
+
+\item{verbose}{\code{\link[base]{logical}}, whether to print messages.}
 }
 \value{
-List with out_array, lpool, HeatToleranceClasses, DHW_enhance
+\code{\link[base]{list}} with \code{out_array}, \code{lpool},
+\code{heat_tolerance_classes}, \code{dhw_enhance}
 }
 \description{
-Extracted from cscape_sim.R lines 236-260
+Initialise Output Arrays
 }

@@ -4,12 +4,12 @@
 \alias{save_outputs}
 \title{Save Simulation Outputs}
 \usage{
-save_outputs(out_array, InputData, draw = NA, filename = NULL)
+save_outputs(out_array, input_data, draw = NA, filename = NULL)
 }
 \arguments{
 \item{out_array}{Output array}
 
-\item{InputData}{InputData list}
+\item{input_data}{input_data list}
 
 \item{draw}{Draw number}
 
@@ -23,12 +23,14 @@ List with file paths
 Save Simulation Outputs
 }
 \examples{
+\dontrun{
 # Default naming
-save_outputs(MainEnvir$out_array, MainEnvir$InputData, NA)
+save_outputs(main_envir$out_array, main_envir$input_data, NA)
 
 # Custom filename (saved to model_outputs folder)
-save_outputs(MainEnvir$out_array, MainEnvir$InputData, NA, filename = "my_run.rds")
+save_outputs(main_envir$out_array, main_envir$input_data, NA, filename = "my_run.rds")
 
 # Full path
-save_outputs(MainEnvir$out_array, MainEnvir$InputData, NA, filename = "C:/results/my_run.rds")
+save_outputs(main_envir$out_array, main_envir$input_data, NA, filename = "C:/results/my_run.rds")
+}
 }

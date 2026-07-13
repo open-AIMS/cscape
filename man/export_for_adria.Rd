@@ -7,7 +7,7 @@
 export_for_adria(
   out_array,
   reef_spatial,
-  InputData,
+  input_data,
   output_file,
   intervention_idx = 1
 )
@@ -17,7 +17,7 @@ export_for_adria(
 
 \item{reef_spatial}{Reef spatial data}
 
-\item{InputData}{InputData list}
+\item{input_data}{input_data list}
 
 \item{output_file}{Output file path}
 

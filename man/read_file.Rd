@@ -9,14 +9,17 @@ read_file(folder_path, ...)
 \arguments{
 \item{folder_path}{Character. Path to the folder containing the file.}
 
-\item{...}{Additional arguments passed to file.path() for constructing the full file path.}
+\item{...}{Additional arguments passed to \code{\link[base]{file.path}} for
+constructing the full file path.}
 }
 \value{
-Data frame. The contents of the CSV file.
+A \code{\link[base]{data.frame}}.
 }
 \description{
-Reads CSV files with header=TRUE and stringsAsFactors=FALSE by default.
-Uses file.path() to construct the full path from folder_path and additional arguments.
+Reads CSV files with \code{header = TRUE} and
+\code{stringsAsFactors = FALSE} by default.
+Uses \code{\link[base]{file.path}} to construct the full path from
+\code{folder_path} and additional arguments.
 }
 \details{
 Convenience function for reading CSV files from a specified folder path.

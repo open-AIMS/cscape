@@ -2,19 +2,19 @@
 % Please edit documentation in R/initialise_ipm.R
 \name{update_ipm_cache_lookup}
 \alias{update_ipm_cache_lookup}
-\title{Update IPM Cache Lookup Table}
+\title{Update IPM Cache Lookup table}
 \usage{
-update_ipm_cache_lookup(rootdir_data, cache_hash, InputData, draw)
+update_ipm_cache_lookup(rootdir_data, cache_hash, input_data, draw)
 }
 \arguments{
 \item{rootdir_data}{Data directory}
 
 \item{cache_hash}{Hash key}
 
-\item{InputData}{InputData list}
+\item{input_data}{input_data \code{\link[base]{list}}.}
 
-\item{draw}{Draw number}
+\item{draw}{\code{\link[base]{integer}}. Draw number (NA for mean demography).}
 }
 \description{
-Update IPM Cache Lookup Table
+Update IPM Cache Lookup table
 }

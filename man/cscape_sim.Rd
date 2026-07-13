@@ -2,29 +2,40 @@
 % Please edit documentation in R/cscape_sim.R
 \name{cscape_sim}
 \alias{cscape_sim}
-\title{Simulate Coral Population Dynamics (Modular Version)}
+\title{Simulate coral Population Dynamics (Modular Version)}
 \usage{
 cscape_sim(
-  InputData,
-  RubbleHandle,
+  input_data,
+  rubble_handle,
   export_adria = FALSE,
   yearly_callback = NULL,
-  seed = 3381
+  seed = 3381,
+  verbose = TRUE,
+  ...
 )
 }
 \arguments{
-\item{InputData}{List. Input configuration for the simulation}
+\item{input_data}{\code{\link[base]{list}}. Input configuration for the
+simulation.}
 
-\item{RubbleHandle}{Logical. Whether to handle rubble dynamics}
+\item{rubble_handle}{\code{\link[base]{logical}}. Whether to handle rubble
+dynamics.}
 
-\item{export_adria}{Logical. Export for ADRIAIndicators after completion}
+\item{export_adria}{\code{\link[base]{logical}}. Export for ADRIAIndicators
+after completion.}
 
-\item{yearly_callback}{Function. Optional callback after each year}
+\item{yearly_callback}{\code{\link[base]{function}}. Optional callback after
+each year.}
 
-\item{fun_path}{Character. Path to C-scape function files}
+\item{seed}{\code{\link[base]{integer}}. Random seed for reproducibility
+(default 3381).}
+
+\item{verbose}{\code{\link[base]{logical}}, whether to print messages.}
+
+\item{...}{Additional arguments passed to \code{\link{initialise_ipm_cached}}}
 }
 \value{
-Saves results to disk if output=TRUE
+Saves results to disk if \code{input_data$output = TRUE}
 }
 \description{
 This is the refactored version of cscape_sim that uses modular functions.

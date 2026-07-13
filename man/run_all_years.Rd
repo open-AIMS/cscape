@@ -2,10 +2,15 @@
 % Please edit documentation in R/run_year.R
 \name{run_all_years}
 \alias{run_all_years}
-\title{Run All Years of Simulation}
+\title{Run All years of Simulation}
 \usage{
-run_all_years(MainEnvir, save_yearly = FALSE)
+run_all_years(main_envir, save_yearly = FALSE)
+}
+\arguments{
+\item{main_envir}{Input parameter.}
+
+\item{save_yearly}{Input parameter.}
 }
 \description{
-Run All Years of Simulation
+Run All years of Simulation
 }

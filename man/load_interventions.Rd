@@ -2,17 +2,17 @@
 % Please edit documentation in R/load_data.R
 \name{load_interventions}
 \alias{load_interventions}
-\title{Load Interventions}
+\title{Load interventions}
 \usage{
-load_interventions(InputData, reef_spatial)
+load_interventions(input_data, reef_spatial)
 }
 \arguments{
-\item{InputData}{InputData list}
+\item{input_data}{input_data list}
 
 \item{reef_spatial}{Reef spatial data}
 }
 \value{
-List with CoralIntervention, Fogging, Rubble
+List with coral_intervention, fogging, rubble
 }
 \description{
 Extracted from cscape_sim.R lines 219-231

@@ -2,17 +2,17 @@
 % Please edit documentation in R/load_data.R
 \name{load_connectivity}
 \alias{load_connectivity}
-\title{Load Connectivity Data}
+\title{Load connectivity Data}
 \usage{
-load_connectivity(InputData, site_names)
+load_connectivity(input_data, site_names)
 }
 \arguments{
-\item{InputData}{InputData list}
+\item{input_data}{input_data list}
 
 \item{site_names}{Site names to subset}
 }
 \value{
-Connectivity matrix or list
+connectivity matrix or list
 }
 \description{
 Extracted from cscape_sim.R lines 130-156

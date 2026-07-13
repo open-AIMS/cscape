@@ -4,7 +4,17 @@
 \alias{run_single_year}
 \title{Run Single Year of Simulation}
 \usage{
-run_single_year(year_i, MainEnvir, save_yearly = FALSE)
+run_single_year(year_i, main_envir, save_yearly = FALSE)
+}
+\arguments{
+\item{year_i}{Integer. The year to simulate.}
+
+\item{main_envir}{Environment. Main simulation environment.}
+
+\item{save_yearly}{Logical. Save per-year outputs to disk (default FALSE).}
+}
+\value{
+The updated slice of out_array for the simulated year.
 }
 \description{
 Run Single Year of Simulation

@@ -2,44 +2,51 @@
 % Please edit documentation in R/initialise_arrays.R
 \name{initialise_populations}
 \alias{initialise_populations}
-\title{Initialise Coral Populations}
+\title{Initialise coral Populations}
 \usage{
 initialise_populations(
   out_array,
-  InputData,
+  input_data,
   site_names,
   fts,
   kappa,
   reef_areas,
   reef_spatial,
-  IPMpredict,
-  CoralIntervention,
-  HeatToleranceClasses
+  ipm_predict,
+  coral_intervention,
+  heat_tolerance_classes,
+  verbose = TRUE,
+  ...
 )
 }
 \arguments{
-\item{out_array}{Output array}
+\item{out_array}{Output \code{\link[base]{array}}.}
 
-\item{InputData}{InputData list}
+\item{input_data}{input_data \code{\link[base]{list}}.}
 
-\item{site_names}{Site names}
+\item{site_names}{Site names.}
 
-\item{fts}{Functional types}
+\item{fts}{Coral functional types.}
 
-\item{kappa}{Carrying capacities}
+\item{kappa}{Carrying capacities.}
 
-\item{reef_areas}{Reef areas}
+\item{reef_areas}{Reef areas.}
 
-\item{reef_spatial}{Reef spatial data}
+\item{reef_spatial}{Reef spatial data.}
 
-\item{IPMpredict}{IPMpredict object}
+\item{ipm_predict}{ipm_predict object.}
 
-\item{CoralIntervention}{Coral intervention data}
+\item{coral_intervention}{coral intervention data.}
 
-\item{HeatToleranceClasses}{Heat tolerance classes}
+\item{heat_tolerance_classes}{Heat tolerance classes.}
+
+\item{verbose}{\code{\link[base]{logical}}, whether to print messages.}
+
+\item{...}{Additional arguments to \code{\link{create_ipm}}.}
 }
 \value{
-List with out_array, WaveExposureMatch, DepthCatMatch
+\code{\link[base]{list}} with \code{out_array},
+\code{wave_exposure_match}, \code{depth_cat_match}.
 }
 \description{
 Extracted from cscape_sim.R lines 272-398

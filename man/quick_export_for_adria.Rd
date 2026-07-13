@@ -7,7 +7,7 @@
 quick_export_for_adria(scenario_id, fpath, draw = NA)
 }
 \arguments{
-\item{scenario_id}{Scenario ID}
+\item{scenario_id}{Scenario id}
 
 \item{fpath}{Data path}
 

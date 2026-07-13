@@ -14,8 +14,9 @@ Numeric. Probability values between 0 and 1.
 }
 \description{
 Back-transforms logistic model predictions for coral mortality
-based on Degree Heating Weeks (DHW) to probability scale using the logistic function.
-Includes a small correction factor (-0.01) in the exponentiation.
+based on Degree Heating Weeks (DHW) to probability scale using the
+\code{\link{logistic}} function, so it includes a small correction factor
+(-0.01) in the exponentiation.
 }
 \details{
 Converts logistic model predictions to probability values.

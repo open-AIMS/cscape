@@ -13,7 +13,7 @@ site_loop(
   kappa,
   reef_temporal,
   rcp,
-  Cyclone_rep,
+  cyclone_rep,
   reef_areas,
   fts,
   totalreef_areas,
@@ -21,91 +21,126 @@ site_loop(
   connec_t,
   dhw_threshold,
   site_depth,
-  Intervention_i,
-  Intervened_sites,
-  Fogging_i,
-  Rubble_i,
-  RubbleHandle,
+  intervention_i,
+  intervened_sites,
+  fogging_i,
+  rubble_i,
+  rubble_handle,
   settle_prob,
   ext_larv_surv_sett,
-  max.juvis_m2,
-  Sensitivity,
-  Odds,
+  max_juvis_m2,
+  sensitivity,
+  odds,
   bleaching_suscept,
-  MainEnvir,
+  main_envir,
   reef_spatial,
-  larvae_dispersed
+  larvae_dispersed,
+  seed = 3381
 )
 }
 \arguments{
-\item{site}{Character. Name of the specific reef site being processed.}
+\item{site}{\code{\link[base]{character}} vector containing name of the
+specific reef site being processed.}
 
-\item{site_names}{Character vector. Names of all reef sites in the simulation.}
+\item{site_names}{\code{\link[base]{character}} vector. Names of reef sites
+in the simulation.}
 
-\item{year_index}{Integer. Index of the current year in the simulation arrays.}
+\item{year_index}{\code{\link[base]{integer}}. Index of the current year in
+the simulation arrays.}
 
-\item{year_index2}{Integer. Index for temporal disturbance data.}
+\item{year_index2}{\code{\link[base]{integer}}. Index for temporal
+disturbance data.}
 
-\item{year_i}{Integer. The current year of the simulation.}
+\item{year_i}{\code{\link[base]{integer}}. The current year of the simulation.}
 
-\item{kappa}{Numeric vector. Carrying capacities for each reef site.}
+\item{kappa}{\code{\link[base]{numeric}} vector. Carrying capacities for each
+reef site.}
 
-\item{reef_temporal}{List. Temporal disturbance data including DHW, cyclones, and COTS.}
+\item{reef_temporal}{\code{\link[base]{list}}. Temporal disturbance data
+including DHW, cyclones, and COTS.}
 
-\item{rcp}{Numeric. Representative Concentration Pathway (climate scenario).}
+\item{rcp}{\code{\link[base]{numeric}}. Representative Concentration Pathway
+(climate scenario).}
 
-\item{Cyclone_rep}{Integer. Cyclone disturbance replication index.}
+\item{cyclone_rep}{\code{\link[base]{integer}}. Cyclone disturbance
+replication index.}
 
-\item{reef_areas}{Numeric vector. Areas (in m²) of each reef site.}
+\item{reef_areas}{\code{\link[base]{numeric}} vector. Areas (in m^2) of each
+reef site.}
 
-\item{fts}{Character vector. Functional types of coral species.}
+\item{fts}{\code{\link[base]{character}} vector. Functional types of coral
+species.}
 
-\item{totalreef_areas}{Numeric. Total area of all reef sites combined.}
+\item{totalreef_areas}{\code{\link[base]{numeric}}. Total area of all reef
+sites combined.}
 
-\item{lpool_list}{List. Larval pool data (Note: this parameter appears to be missing from function definition).}
+\item{lpool_list}{\code{\link[base]{list}}. Larval pool data
+(Note: this parameter appears to be missing from function definition).}
 
-\item{connec_t}{Matrix. Connectivity matrix for larval dispersal for current timestep.}
+\item{connec_t}{\code{\link[base]{matrix}}. connectivity matrix for larval
+dispersal for current timestep.}
 
-\item{dhw_threshold}{Numeric. DHW threshold for coral bleaching mortality.}
+\item{dhw_threshold}{\code{\link[base]{numeric}}. DHW threshold for coral
+bleaching mortality.}
 
-\item{site_depth}{Data frame. Mean depth information for each reef site.}
+\item{site_depth}{\code{\link[base]{data.frame}}. Mean depth information for
+each reef site.}
 
-\item{Intervention_i}{Data frame. Intervention actions for the current year.}
+\item{intervention_i}{\code{\link[base]{data.frame}}. intervention actions
+for the current year.}
 
-\item{Intervened_sites}{Character vector. Names of reef sites that have been intervened.}
+\item{intervened_sites}{\code{\link[base]{character}} vector. Names of reef
+sites that have been intervened.}
 
-\item{Fogging_i}{Data frame. Fogging intervention data for the current year.}
+\item{fogging_i}{\code{\link[base]{data.frame}}. fogging intervention data
+for the current year.}
 
-\item{Rubble_i}{Data frame. Coral rubble cover data for the current year.}
+\item{rubble_i}{\code{\link[base]{data.frame}}. coral rubble cover data for
+the current year.}
 
-\item{RubbleHandle}{Logical. Flag indicating how rubble is handled.}
+\item{rubble_handle}{\code{\link[base]{logical}}. Flag indicating how rubble
+is handled.}
 
-\item{settle_prob}{List. Probability of larvae settlement for each coral type.}
+\item{settle_prob}{\code{\link[base]{list}}. Probability of larvae settlement
+for each coral type.}
 
-\item{ext_larv_surv_sett}{List. External larvae survival probabilities for each coral type.}
+\item{ext_larv_surv_sett}{\code{\link[base]{list}}. External larvae survival
+probabilities for each coral type.}
 
-\item{max.juvis_m2}{List. Maximum juvenile density (per m²) for each coral type.}
+\item{max_juvis_m2}{\code{\link[base]{list}}. Maximum juvenile density
+(per m^2) for each coral type.}
 
-\item{Sensitivity}{List. Cyclone sensitivity values for each coral type.}
+\item{sensitivity}{\code{\link[base]{list}}. Cyclone sensitivity values for
+each coral type.}
 
-\item{Odds}{List. COTS (Crown-of-Thorns Starfish) susceptibility for each coral type.}
+\item{odds}{\code{\link[base]{list}}. COTS (Crown-of-Thorns Starfish)
+susceptibility for each coral type.}
 
-\item{bleaching_suscept}{List. Bleaching susceptibility values for each coral type.}
+\item{bleaching_suscept}{\code{\link[base]{list}}. Bleaching susceptibility
+values for each coral type.}
 
-\item{MainEnvir}{Environment. Main environment holding global variables and arrays.}
+\item{main_envir}{Environment. Main environment holding global variables and
+arrays.}
 
-\item{reef_spatial}{Data frame. Spatial information for reef sites.}
+\item{reef_spatial}{\code{\link[base]{data.frame}}. Spatial information for
+each reef site.}
 
-\item{larvae_dispersed}{List. Pre-computed larvae dispersal for each functional type.
-Each element is a matrix (n_sites × n_enhancement_classes) containing the number of
-larvae received at each destination site after applying the connectivity matrix.}
+\item{larvae_dispersed}{\code{\link[base]{list}}. Pre-computed larvae
+dispersal for each functional type.
+Each element is a matrix (n_sites x n_enhancement_classes) containing the
+number of larvae received at each destination site after applying the
+connectivity matrix.}
+
+\item{seed}{\code{\link[base]{integer}}. Random seed for reproducibility.}
 }
 \value{
-Array. Population data for all coral functional types at the site.
+\code{\link[base]{array}}. Population data for all coral functional
+types at the site.
 }
 \description{
-Processes coral dynamics for a single site, handling both intervened
-and non-intervened areas, calculating larval connectivity, and applying disturbances.
+Processes coral dynamics for a single site, handling both
+intervened and non-intervened areas, calculating larval connectivity, and
+applying disturbances.
 }
 \details{
 Simulates coral population dynamics for a single reef site in a given year.

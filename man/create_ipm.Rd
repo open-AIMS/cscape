@@ -5,55 +5,85 @@
 \title{Optimized IPM Creation}
 \usage{
 create_ipm(
-  IPMInput,
+  ipm_input,
   ft,
-  WaveExposure,
-  DepthCat,
+  wave_exposure,
+  depth_cat,
   habitat_eco_i,
   meshpoints_ft,
-  InitialHandle,
+  initial_handle,
   d_i,
-  temp_growth
+  temp_growth,
+  seed = 3381
 )
 }
 \arguments{
-\item{IPMInput}{List. A list containing IPM prediction data for each coral functional type, including growth,
-survival, fecundity, and size structure parameters.}
+\item{ipm_input}{List. A list containing IPM prediction data for each coral
+functional type, including growth, survival, fecundity, and size structure
+parameters.}
 
 \item{ft}{Integer. Index of the current coral functional type.}
 
-\item{WaveExposure}{Numeric. Wave exposure value matched to the site.}
+\item{wave_exposure}{Numeric. Wave exposure value matched to the site.}
 
-\item{DepthCat}{Numeric. Depth category matched to the site.}
+\item{depth_cat}{Numeric. Depth category matched to the site.}
 
-\item{habitat_eco_i}{Character. Habitat classification (e.g., slope, crest) for the current site.}
+\item{habitat_eco_i}{Character. Habitat classification (e.g., slope, crest)
+for the current site.}
 
-\item{meshpoints_ft}{Numeric vector. Meshpoints (size bins) used to discretize size structure.}
+\item{meshpoints_ft}{Numeric vector. Meshpoints (size bins) used to
+discretize size structure.}
 
-\item{InitialHandle}{Logical. Flag to control whether early life transitions (e.g., larvae to settlers) are included.}
+\item{initial_handle}{Logical. Flag to control whether early life transitions
+(e.g., larvae to settlers) are included.}
 
-\item{d_i}{Numeric. Density dependence factor applied to growth transitions. Values greater than 1 represent a growth enhancement relative to the baseline rates in the unmodified Integral Projection Model (IPM) matrix. Specifically, the density dependence mechanism described in the document is used to adjust growth probabilities based on coral cover or other density-related factors: Values < 1: These indicate reduced growth (e.g. due to high density/competition), where probabilities of moving to larger size classes are scaled down and redistributed to the diagonal (staying the same size). Values = 1: These indicate no change from the baseline growth rates defined in the original IPM. Values > 1: These represent accelerated growth compared to the baseline, where the probability of corals transitioning into larger size classes is increased.}
+\item{d_i}{Numeric. Density dependence factor applied to growth transitions.
+Values greater than 1 represent a growth enhancement relative to the baseline
+rates in the unmodified Integral Projection Model (IPM) matrix. Specifically,
+the density dependence mechanism described in the document is used to adjust
+growth probabilities based on coral cover or other density-related factors:
+Values < 1: These indicate reduced growth
+(e.g. due to high density/competition), where probabilities of moving to
+larger size classes are scaled down and redistributed to the diagonal
+(staying the same size). Values = 1: These indicate no change from the
+baseline growth rates defined in the original IPM. Values > 1: These
+represent accelerated growth compared to the baseline, where the probability
+of corals transitioning into larger size classes is increased.}
 
-\item{temp_growth}{Numeric. Modifier for temperature-driven growth effects. This is multiplied by d_i, so it is the combination of the two of them that determines how much growth is modified. <1, =1 and >1 logic applies as detailed for d_i}
+\item{temp_growth}{Numeric. Modifier for temperature-driven growth effects.
+This is multiplied by d_i, so it is the combination of the two of them that
+determines how much growth is modified. <1, =1 and >1 logic applies as
+detailed for d_i.}
+
+\item{seed}{Integer. Seed for random number generation to ensure
+reproducibility.}
 }
 \value{
-Matrix. The full IPM matrix (Pmat) for the given functional type and site, including transitions across
-early and continuous life stages (eggs, larvae, settlers, and size-structured individuals).
+Matrix. The full IPM matrix (pmat) for the given functional type and
+site, including transitions across early and continuous life stages
+(eggs, larvae, settlers, and size-structured individuals).
 }
 \description{
-Constructs the Integral Projection Matrix (IPM) for a given coral functional type at a specific site,
-incorporating size-based growth, survival, recruitment, and transition probabilities. This function generates
-a full IPM matrix including early life stages (eggs, larvae, settlers) and transitions into continuous size classes.
-It accounts for habitat conditions (wave exposure, depth), temperature-driven growth, and density dependence.
+Constructs the Integral Projection Matrix (IPM) for a given coral functional
+type at a specific site, incorporating size-based growth, survival,
+recruitment, and transition probabilities. This function generates
+a full IPM matrix including early life stages (eggs, larvae, settlers) and
+transitions into continuous size classes. It accounts for habitat conditions
+(wave exposure, depth), temperature-driven growth, and density dependence.
 }
 \details{
-This is an optimized version that replaces abind calls with direct matrix assignment for ~13\% speedup.
+This is an optimized version that replaces abind calls with direct matrix
+assignment for 13 percent speedup.
 Keeps the same loop structure and logic as the original create_ipm function.
 \itemize{
-\item Growth and survival predictions are subset based on wave exposure and depth category.
-\item Growth transitions are modified by temperature effects (\code{temp_growth}) and carrying capacity effects (\code{d_i}).
-\item Survival probabilities are capped at 0.975 to avoid numerical instability.
-\item Early stages (egg -> larva -> settler -> recruit -> continuous) are handled via top and side boxes in the matrix.
-\item The resulting IPM is used to simulate annual transitions in coral population models.
+\item Growth and survival predictions are subset based on wave exposure and depth
+category.
+\item Growth transitions are modified by temperature effects (\code{temp_growth}) and
+carrying capacity effects (\code{d_i}).
+\item survival probabilities are capped at 0.975 to avoid numerical instability.
+\item early stages (egg -> larva -> settler -> recruit -> continuous) are handled
+via top and side boxes in the matrix.
+\item The resulting IPM is used to simulate annual transitions in coral
+population models.
 }
 }

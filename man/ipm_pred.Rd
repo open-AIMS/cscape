@@ -2,13 +2,13 @@
 % Please edit documentation in R/ipm_pred.R
 \name{ipm_pred}
 \alias{ipm_pred}
-\title{Predict Coral Population Dynamics for a Single Timestep}
+\title{Predict coral Population Dynamics for a Single Timestep}
 \usage{
 ipm_pred(
   larvae_received_i,
   dhw_ti,
   cyclone_ti,
-  COTS_ti,
+  cots_ti,
   nt,
   kappa_i,
   ft,
@@ -16,79 +16,96 @@ ipm_pred(
   area_i,
   external_eggs,
   depth_ti,
-  Intervention_ti_ft,
-  DHW_enhance,
-  Fogging,
-  Rubble,
+  intervention_ti_ft,
+  dhw_enhance,
+  fogging,
+  rubble,
   settle_prob,
   ext_larv_surv_sett,
-  max.juvis,
-  Sensitivity,
-  Odds,
+  max_juvis_m2,
+  sensitivity,
+  odds,
   bleaching_suscept,
-  MainEnvir,
+  main_envir,
   ipm_pd_mat,
   year_index,
   site_index,
-  Intervened
+  intervened,
+  seed = 3381
 )
 }
 \arguments{
-\item{larvae_received_i}{Numeric. Larvae received at the current site from other sites.}
+\item{larvae_received_i}{Numeric. larvae received at the current site from
+other sites.}
 
-\item{dhw_ti}{Numeric. Degree Heating Weeks (DHW) value for the current site and time.}
+\item{dhw_ti}{Numeric. Degree Heating Weeks (dhw) value for the current site
+and time.}
 
-\item{cyclone_ti}{Numeric. Cyclone intensity (category) for the current site and time.}
+\item{cyclone_ti}{Numeric. Cyclone intensity (category) for the current site
+and time.}
 
-\item{COTS_ti}{Numeric. Crown-of-Thorns Starfish (COTS) density for the current site and time.}
+\item{cots_ti}{Numeric. Crown-of-Thorns Starfish (COTS) density for the
+current site and time.}
 
-\item{nt}{List. Population structure for all functional types (each entry corresponds to a functional type).}
+\item{nt}{List. Population structure for all functional types (each entry
+corresponds to a functional type).}
 
 \item{kappa_i}{Numeric. Carrying capacity of the current site.}
 
 \item{ft}{Integer. Functional type index for the coral type being processed.}
 
-\item{polygon_area}{Numeric. Area of the site polygon (in cm²).}
+\item{polygon_area}{Numeric. Area of the site polygon (in cm^2).}
 
-\item{external_eggs}{Numeric. Number of eggs from external sources (e.g., connectivity).}
+\item{area_i}{Input parameter.}
+
+\item{external_eggs}{Numeric. Number of eggs from external sources
+(e.g., connectivity).}
 
 \item{depth_ti}{Numeric. Mean depth of the site.}
 
-\item{Intervention_ti_ft}{Data frame. Intervention data for the current timestep and site and species.}
+\item{intervention_ti_ft}{Data frame. intervention data for the current
+timestep and site and species.}
 
-\item{DHW_enhance}{Numeric vector. Heat tolerance classes for interventions.}
+\item{dhw_enhance}{Numeric vector. Heat tolerance classes for interventions.}
 
-\item{Fogging}{Numeric. Reduction factor due to fogging interventions.}
+\item{fogging}{Numeric. Reduction factor due to fogging interventions.}
 
-\item{Rubble}{Numeric. Proportion of rubble cover at the site.}
+\item{rubble}{Numeric. Proportion of rubble cover at the site.}
 
 \item{settle_prob}{List. Settlement probabilities for each functional type.}
 
-\item{ext_larv_surv_sett}{List. Larval survival and settlement probabilities for each functional type.}
+\item{ext_larv_surv_sett}{List. Larval survival and settlement probabilities
+for each functional type.}
 
-\item{max.juvis}{Numeric. Maximum allowable juveniles per m².}
+\item{max_juvis_m2}{Numeric. Maximum allowable juveniles per m^2.}
 
-\item{Sensitivity}{List. Sensitivity parameters for each functional type (e.g., cyclone mortality).}
+\item{sensitivity}{List. sensitivity parameters for each functional type
+(e.g., cyclone mortality).}
 
-\item{Odds}{List. Odds of mortality due to COTS for each functional type.}
+\item{odds}{List. odds of mortality due to COTS for each functional type.}
 
-\item{bleaching_suscept}{List. Bleaching susceptibility parameters for each functional type.}
+\item{bleaching_suscept}{List. Bleaching susceptibility parameters for each
+functional type.}
 
-\item{MainEnvir}{Environment. The main environment containing shared data structures and parameters.}
+\item{main_envir}{Environment. The main environment containing shared data
+structures and parameters.}
 
-\item{ipm_pd_mat}{Matrix. Transition probability matrix for the population dynamics model.}
+\item{ipm_pd_mat}{Matrix. Transition probability matrix for the population
+dynamics model.}
 
 \item{year_index}{Integer. Index of the current year in the simulation.}
 
 \item{site_index}{Integer. Index of the current site in the simulation.}
 
-\item{Intervened}{Logical. Whether the site is under intervention.}
+\item{intervened}{Logical. Whether the site is under intervention.}
 }
 \value{
-Matrix. Updated population structure for the current site and functional type.
+Matrix. Updated population structure for the current site and
+functional type.
 }
 \description{
-Predicts the coral population dynamics for a single timestep using input parameters such as
-disturbances (e.g., DHW, cyclones), connectivity, and interventions. It updates the population state for
+Predicts the coral population dynamics for a single timestep using input
+parameters such as disturbances (e.g., dhw, cyclones), connectivity, and
+interventions. It updates the population state for
 the given timestep and returns the updated population structure.
 }
