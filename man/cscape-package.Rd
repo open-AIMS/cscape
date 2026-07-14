@@ -4,20 +4,38 @@
 \name{cscape-package}
 \alias{cscape}
 \alias{cscape-package}
-\title{cscape: What the Package Does (One Line, Title Case)}
+\title{cscape: Spatially Explicit Coral Metacommunity Modelling}
 \description{
-What the package does (one paragraph).
+Simulates coral cover, size-structured demography, disturbance impacts and restoration interventions across reef sites over decadal timescales. Coral populations are represented with Integral Projection Models fitted to field data, coupled across space by larval connectivity and forced by heat stress, cyclones and Crown-of-Thorns Starfish.
 }
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://open-aims.github.io/cscape/}
-  \item Report bugs at \url{https://github.com/open-aims/cscape/issues}
+  \item \url{https://open-aims.github.io/c-scape/}
+  \item Report bugs at \url{https://github.com/open-AIMS/c-scape/issues}
 }
 
 }
 \author{
-\strong{Maintainer}: First Last \email{first.last@example.com}
+\strong{Maintainer}: Osayande Pascal Omondiagbe \email{pascalomondiagbe@gmail.com}
+
+Authors:
+\itemize{
+  \item Osayande Pascal Omondiagbe \email{pascalomondiagbe@gmail.com}
+  \item Vanessa Haller \email{v.haller@aims.gov.au}
+  \item Anna Cresswell \email{a.cresswell@aims.gov.au}
+  \item Juan Ortiz \email{j.ortiz@aims.gov.au}
+  \item Manuel Gonzalez-Rivero \email{M.GonzalezRivero@aims.gov.au}
+  \item James Gilmour \email{j.gilmour@aims.gov.au}
+  \item Diego Barneche \email{d.barneche@aims.gov.au}
+  \item Justin Moore \email{j.moore@aims.gov.au}
+}
+
+Other contributors:
+\itemize{
+  \item Daphne Oh \email{d.oh@aims.gov.au} [contributor]
+  \item Australian Institute of Marine Science [copyright holder]
+}
 
 }
 \keyword{internal}

@@ -20,3 +20,4 @@ using \code{\link{to_diameter}}.
 Converts log-transformed coral area measurements to equivalent circular
 diameter.
 }
+\keyword{internal}

@@ -24,3 +24,4 @@ and calculates percentage cover relative to total polygon area.
 \details{
 Calculates coral cover percentage from population vector and size structure.
 }
+\keyword{internal}

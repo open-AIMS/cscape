@@ -12,6 +12,7 @@
 #' \code{stringsAsFactors = FALSE} by default.
 #' Uses \code{\link[base]{file.path}} to construct the full path from
 #' \code{folder_path} and additional arguments.
+#' @keywords internal
 read_file <- function(folder_path, ...) {
   file.path(folder_path, ...) |>
     read.csv(header = TRUE, stringsAsFactors = FALSE)
@@ -27,6 +28,7 @@ read_file <- function(folder_path, ...) {
 #'
 #' @description Calculates the area of a circle given its diameter using the
 #' formula pi * (diameter / 2)^2.
+#' @keywords internal
 to_area <- function(diameter) {
   pi * (diameter / 2)^2
 }
@@ -41,6 +43,7 @@ to_area <- function(diameter) {
 #'
 #' @description Calculates the diameter of a circle given its area using the
 #' formula 2 * sqrt(area / pi).
+#' @keywords internal
 to_diameter <- function(area) {
   # area to diameter
   2 * sqrt(area / pi)
@@ -57,54 +60,9 @@ to_diameter <- function(area) {
 #'
 #' @description First exponentiates the logged area, then calculates diameter
 #' using \code{\link{to_diameter}}.
+#' @keywords internal
 to_diameter_log <- function(log_area) {
   to_diameter(exp(log_area))
-}
-
-#' Create Mean IPM List
-#'
-#' Calculates mean IPM matrices across replicates and incorporates settlement probabilities.
-#'
-#' @param ipm_list List. List of IPM matrices from create_ipm_list().
-#' @param settle_prob List. Settlement probabilities for each functional type.
-#' @param fts Character vector. Functional types of coral species.
-#'
-#' @return List. Named list of mean IPM matrices with settlement probabilities incorporated.
-#'
-#' @description Computes mean values across IPM replicates and sets the settlement probability
-#' in position [3,2] of each matrix.
-create_mean_ipm_list <- function(ipm_list, settle_prob, fts) {
-  ipm_mean_list <- list()
-  for (j in seq_along(ipm_list)) {
-    ipm_mean_list[[j]] <- apply(ipm_list[[j]], c(1, 2), mean)
-    ipm_mean_list[[j]][3, 2] <- settle_prob[[j]]
-  }
-  names(ipm_list) <- fts
-  ipm_mean_list
-}
-
-#' Create Meshpoints List
-#'
-#' Extracts meshpoint diameter values from IPM model files for each functional
-#' type.
-#'
-#' @param fts Character vector. Functional types of coral species.
-#'
-#' @return List. Named list of meshpoint diameter vectors for each functional
-#' type.
-#'
-#' @description Loads \code{"ipm_bayes.RData"} files and extracts the
-#' \code{meshpoints_diam} values used for size class discretization in the IPMs.
-create_meshpoints_list <- function(fts, verbose = TRUE) {
-  meshpoints_list <- list()
-  for (ft in fts) {
-    if (verbose) message(fts[ft])
-    load(file.path(modelout, paste0(ft, "_IPM_Bayes.RData")))
-    i <- which(fts == ft)
-    meshpoints_list[[i]] <- ipm_bayes$meshpoints_diam
-  }
-  names(meshpoints_list) <- fts
-  meshpoints_list
 }
 
 #' Initialize Population as function of stable stage and modelled area
@@ -125,6 +83,7 @@ create_meshpoints_list <- function(fts, verbose = TRUE) {
 #' @description Creates initial population structure using stable stage
 #' distribution scaled to achieve target coral cover. Sets eggs, larvae, and
 #' settlers to zero.
+#' @keywords internal
 initialise <- function(ipm, target, meshpoints, polygon_area, ft, init_size) {
   # init size is sourced from the EcoRRAP data and is stored in the
   # `demog_files`
@@ -152,6 +111,7 @@ initialise <- function(ipm, target, meshpoints, polygon_area, ft, init_size) {
 #' @description Converts coral diameters to areas, multiplies by population
 #' numbers,
 #' and calculates percentage cover relative to total polygon area.
+#' @keywords internal
 get_tcover <- function(meshpoints, nt, polygon_area) {
   # Pmatrix must be the version that includes the discrete stages as 0's so
   # that the whole nt including discrete rows can be fed in
@@ -174,6 +134,7 @@ get_tcover <- function(meshpoints, nt, polygon_area) {
 #' @description Sums across columns of population matrix before calculating
 #' cover.
 #' Used when population is structured by additional dimensions beyond size.
+#' @keywords internal
 get_tcover_summed <- function(meshpoints_ti, nt_t, polygon_area) {
   # Pmatrix must be the version that includes the discrete stages as 0's so
   # that the whole nt including discrete rows can be fed in
@@ -197,6 +158,7 @@ get_tcover_summed <- function(meshpoints_ti, nt_t, polygon_area) {
 #' @description Applies mortality proportionally across size classes while
 #' maintaining the relative size distribution. Used for single-column population
 #' vectors.
+#' @keywords internal
 cov2num <- function(meshpoints_pred, nt_pred, polygon_area, p_mort) {
   # meshpoints as area (cm2)
   areas <- to_area(meshpoints_pred)
@@ -234,6 +196,7 @@ cov2num <- function(meshpoints_pred, nt_pred, polygon_area, p_mort) {
 #' @description Similar to \code{\link{cov2num}} but handles multi-column
 #' population matrices (e.g., with thermal tolerance classes) by calculating
 #' cover for each column separately.
+#' @keywords internal
 cov2num_diff <- function(meshpoints_pred, nt_pred, polygon_area, p_mort) {
   # meshpoints as area (cm2)
   areas <- to_area(meshpoints_pred)
@@ -262,65 +225,6 @@ cov2num_diff <- function(meshpoints_pred, nt_pred, polygon_area, p_mort) {
   round(t(area_new) / areas)
 }
 
-#' Logistic Transformation
-#'
-#' Converts probability values to logit scale.
-#'
-#' @param p Numeric vector. Probability values between 0 and 1.
-#'
-#' @return Numeric vector. Logit-scale values.
-#'
-#' @description Transforms probability values to logit scale using the logistic
-#' function with the addition of a small constant (0.01) to avoid division by
-#' zero.
-logistic <- function(p) log(p / (1 - p) + 0.01)
-
-#' Logit to Probability Transformation
-#'
-#' Converts logistic model predictions to probability values.
-#'
-#' @param logit Numeric. Logit-scale values from logistic regression.
-#'
-#' @return Numeric. Probability values between 0 and 1.
-#'
-#' @description Back-transforms logistic model predictions for coral mortality
-#' based on Degree Heating Weeks (DHW) to probability scale using the
-#' \code{\link{logistic}} function, so it includes a small correction factor
-#' (-0.01) in the exponentiation.
-logit2prob <- function(logit) {
-  odds <- exp(logit - 0.01)
-  odds / (1 + odds)
-}
-#' Convert connectivity Matrix to Transition Probabilities
-#'
-#' Transforms connectivity strength matrices into transition probability matrices.
-#'
-#' @param cfile Character. Filename of the connectivity matrix CSV file.
-#'
-#' @return Matrix. Transition probability matrix where columns sum to 1.
-#'
-#' @description Reads connectivity matrices from Barbara's data and converts
-#' connection strengths to transition probabilities by normalizing columns to
-#' sum to 1.
-#' Each element represents the probability of larvae transitioning from one site
-#' to another.
-#' The function  produce two outputs:
-#' 1. Self-recruitment vector for each site
-#' 2. Transition probabilities for a larvae to arrive from one site to another
-#' after spawning.
-#' From Barbara - here using TP257. Each cells is assumed to be the strenght of
-#' the connection between nodes [MGR: Check this with Barbara]
-conn2prob <- function(cfile) {
-  a1 <- file.path(datafolder, cfile) |>
-    read.csv(header = TRUE, row.names = TRUE) |>
-    as.matrix()
-  # Convert to transition probabilities This assumes that the matrix reads
-  # vertically. To calculate the probabilities we sum the columns and adjust
-  # each element by the sumed value.  convert to probabilities 0-1. Need to
-  # check with Barbara
-  a1 <- sweep(a1, MARGIN = 2, STATS = colSums(a1), FUN = "/")
-  a1
-}
 #' @noRd
 stsp_num <- function(x) {
   strsplit(x, split = "_") |>

@@ -26,3 +26,4 @@ Used when population is structured by additional dimensions beyond size.
 \details{
 Calculates coral cover from multi-dimensional population array.
 }
+\keyword{internal}
