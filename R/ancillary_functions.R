@@ -12,7 +12,6 @@
 #' \code{stringsAsFactors = FALSE} by default.
 #' Uses \code{\link[base]{file.path}} to construct the full path from
 #' \code{folder_path} and additional arguments.
-#' @keywords internal
 read_file <- function(folder_path, ...) {
   file.path(folder_path, ...) |>
     read.csv(header = TRUE, stringsAsFactors = FALSE)
@@ -28,7 +27,6 @@ read_file <- function(folder_path, ...) {
 #'
 #' @description Calculates the area of a circle given its diameter using the
 #' formula pi * (diameter / 2)^2.
-#' @keywords internal
 to_area <- function(diameter) {
   pi * (diameter / 2)^2
 }
@@ -43,7 +41,6 @@ to_area <- function(diameter) {
 #'
 #' @description Calculates the diameter of a circle given its area using the
 #' formula 2 * sqrt(area / pi).
-#' @keywords internal
 to_diameter <- function(area) {
   # area to diameter
   2 * sqrt(area / pi)
@@ -60,7 +57,6 @@ to_diameter <- function(area) {
 #'
 #' @description First exponentiates the logged area, then calculates diameter
 #' using \code{\link{to_diameter}}.
-#' @keywords internal
 to_diameter_log <- function(log_area) {
   to_diameter(exp(log_area))
 }
@@ -83,18 +79,17 @@ to_diameter_log <- function(log_area) {
 #' @description Creates initial population structure using stable stage
 #' distribution scaled to achieve target coral cover. Sets eggs, larvae, and
 #' settlers to zero.
-#' @keywords internal
 initialise <- function(ipm, target, meshpoints, polygon_area, ft, init_size) {
   # init size is sourced from the EcoRRAP data and is stored in the
   # `demog_files`
   stable_stage <- c(0, 0, 0, init_size)
   areas <- to_area(meshpoints)
   # polygon area should be cm2
-  x <- target / sum(areas * stable_stage[4:103]) * polygon_area / 100
+  x <- target / sum(areas * stable_stage[NTP_SIZE]) * polygon_area / 100
   nt0 <- round(stable_stage * x)
   # zero eggs and larvae and settlers (don't start simulation with any of
   # these) they should already be zero but just to be sure
-  nt0[1:3] <- c(0, 0, 0)
+  nt0[NTP_DISCRETE] <- 0
   ct0 <- get_tcover(nt = nt0, meshpoints = meshpoints, polygon_area)
   list(nt0 = nt0, ct0 = ct0)
 }
@@ -111,13 +106,12 @@ initialise <- function(ipm, target, meshpoints, polygon_area, ft, init_size) {
 #' @description Converts coral diameters to areas, multiplies by population
 #' numbers,
 #' and calculates percentage cover relative to total polygon area.
-#' @keywords internal
 get_tcover <- function(meshpoints, nt, polygon_area) {
   # Pmatrix must be the version that includes the discrete stages as 0's so
   # that the whole nt including discrete rows can be fed in
   areas <- to_area(meshpoints)
   # 1e2 to turn to %cover
-  (sum(areas %*% nt[4:103], na.rm = TRUE) / polygon_area) * 100
+  (sum(areas %*% nt[NTP_SIZE], na.rm = TRUE) / polygon_area) * 100
 }
 #' Get Total Cover (Version 2)
 #'
@@ -134,14 +128,13 @@ get_tcover <- function(meshpoints, nt, polygon_area) {
 #' @description Sums across columns of population matrix before calculating
 #' cover.
 #' Used when population is structured by additional dimensions beyond size.
-#' @keywords internal
 get_tcover_summed <- function(meshpoints_ti, nt_t, polygon_area) {
   # Pmatrix must be the version that includes the discrete stages as 0's so
   # that the whole nt including discrete rows can be fed in
   areas <- to_area(meshpoints_ti)
   nt_t <- colSums(nt_t)
   # 1e2 to turn to % cover
-  (sum(areas %*% nt_t[4:103], na.rm = TRUE) / polygon_area) * 100
+  (sum(areas %*% nt_t[NTP_SIZE], na.rm = TRUE) / polygon_area) * 100
 }
 #' Convert Cover Loss to Number Loss
 #'
@@ -158,12 +151,11 @@ get_tcover_summed <- function(meshpoints_ti, nt_t, polygon_area) {
 #' @description Applies mortality proportionally across size classes while
 #' maintaining the relative size distribution. Used for single-column population
 #' vectors.
-#' @keywords internal
 cov2num <- function(meshpoints_pred, nt_pred, polygon_area, p_mort) {
   # meshpoints as area (cm2)
   areas <- to_area(meshpoints_pred)
   # total coral areas in polygon (cm2)
-  coralarea <- sum(areas %*% nt_pred[4:103, ], na.rm = TRUE)
+  coralarea <- sum(areas %*% nt_pred[NTP_SIZE, ], na.rm = TRUE)
   # proportion of polygon area we want to be coral
   new_cover <- (get_tcover_summed(
     nt_t = t(nt_pred), meshpoints_ti = meshpoints_pred,
@@ -173,11 +165,11 @@ cov2num <- function(meshpoints_pred, nt_pred, polygon_area, p_mort) {
   new_coralarea <- new_cover * polygon_area
   if (coralarea > 0) {
     # total area in each bin divided by total coral area (cm2)
-    proportion_meshpoints <- (areas * nt_pred[4:103, ]) / coralarea
+    proportion_meshpoints <- (areas * nt_pred[NTP_SIZE, ]) / coralarea
     area_new <- new_coralarea * proportion_meshpoints
     nt_new <- area_new / areas
   } else {
-    nt_new <- nt_pred[4:103, ]
+    nt_new <- nt_pred[NTP_SIZE, ]
   }
   nt_new
 }
@@ -196,12 +188,11 @@ cov2num <- function(meshpoints_pred, nt_pred, polygon_area, p_mort) {
 #' @description Similar to \code{\link{cov2num}} but handles multi-column
 #' population matrices (e.g., with thermal tolerance classes) by calculating
 #' cover for each column separately.
-#' @keywords internal
 cov2num_diff <- function(meshpoints_pred, nt_pred, polygon_area, p_mort) {
   # meshpoints as area (cm2)
   areas <- to_area(meshpoints_pred)
   # total coral areas in polygon (cm2)
-  coralarea <- areas %*% nt_pred[4:103, ]
+  coralarea <- areas %*% nt_pred[NTP_SIZE, ]
   local_fun <- function(x, nt_pred, meshpoints_pred, polygon_area) {
     get_tcover(
       nt = nt_pred[, x], meshpoints = meshpoints_pred,
@@ -218,7 +209,7 @@ cov2num_diff <- function(meshpoints_pred, nt_pred, polygon_area, p_mort) {
   new_coralarea <- new_cover * polygon_area
   # total area in each bin divided by total coral area (cm2)
   # CHECK
-  proportion_meshpoints <- t(areas * nt_pred[4:103, ]) / as.vector(coralarea)
+  proportion_meshpoints <- t(areas * nt_pred[NTP_SIZE, ]) / as.vector(coralarea)
   proportion_meshpoints[is.nan(proportion_meshpoints)] <- 0
   # anna changed matrix multiplication here to normal multiplication
   area_new <- new_coralarea * proportion_meshpoints

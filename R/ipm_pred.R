@@ -60,7 +60,7 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
   cover_tot <- vector(mode = "list", length = length(nt))
   for (i in seq_along(nt)) {
     cover_tot[[i]] <- get_tcover_summed(
-      nt_t = nt[[i]][, 3:105], meshpoints_ti = meshpoints[[i]],
+      nt_t = nt[[i]][, NT_TO_NTPRED], meshpoints_ti = meshpoints[[i]],
       polygon_area = polygon_area
     )
   }
@@ -89,7 +89,7 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
   # give how many individuals are added/substracted from each size class
   ipm_pred_cont <- (ipm_pd_mat - diag(nrow(ipm_pd_mat)))
   ipm_pred_cont_d <- ipm_pred_cont
-  ipm_pred_cont_d[1:3, ] <- ipm_pred_cont[1:3, ]
+  ipm_pred_cont_d[NTP_DISCRETE, ] <- ipm_pred_cont[NTP_DISCRETE, ]
   # Juvenile / Settler cap
   # important background information: Space limitation was applied to
   # the recruitment of new individuals to each site in each time point to
@@ -128,12 +128,12 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
   # sum across tolerance classes to get abundance vector - 105 entries
   nt_temp <- colSums(nt[[ft]])
   # select continuous stage size classes - 103 entries
-  pop_vector1 <- as.vector(colSums(nt[[ft]])[3:105])
+  pop_vector1 <- as.vector(colSums(nt[[ft]])[NT_TO_NTPRED])
   # vector of corals that would be added in this time step - 103 entries
   added_temp <- as.vector(ipm_pred_cont_d %*% pop_vector1)
   # temporary population vector to account for current juveniles moving out
   # of their current juvenile status during this time step.
-  nt_temp[3:105] <- nt_temp[3:105] + added_temp
+  nt_temp[NT_TO_NTPRED] <- nt_temp[NT_TO_NTPRED] + added_temp
   nt_temp_has_nas <- any(is.na(nt_temp[which(meshpoints[[ft]] < 5) + 5]))
   if (nt_temp_has_nas) {
     warning("Vector 'nt_temp[which(meshpoints[[ft]] < 5) + 5]' has NAs.",
@@ -160,13 +160,13 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
   if (new_juvis_allowed <= 0 | d_totcov_i == 0) {
     new_juvis_allowed <- 0
   }
-
+  
   #### Apply rubble ######################
   if (rubble < 0) {
     rubble <- 0
   }
   # Predict change select nt for a single functional type ft
-  nt_pred <- t(nt[[ft]][, 3:105])
+  nt_pred <- t(nt[[ft]][, NT_TO_NTPRED])
   # get the associated meshpoints
   meshpoints_pred <- meshpoints[[ft]]
   ## ADD ALL LARVAE/SETTLERS #### larvae was zeroed in population vector in
@@ -190,7 +190,7 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
   # multiple settler count by the probability of entering continuous stage
   # (column 4 IPM) to get juveniles resulting will this have been modified in
   # IPM creation..? check create_ipm
-  cont_prob <- sum(ipm_pred_cont_d[4:103, 3]) # single value
+  cont_prob <- sum(ipm_pred_cont_d[NTP_SIZE, NTP_SETTLERS]) # single value
   # per site in site total m2 (i.e. not accounting for available space)
   juveniles_resulting <- settlers_i_tot * cont_prob
   # Set default values for logging
@@ -236,7 +236,7 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
     main_envir$log_buffer <- c(main_envir$log_buffer, log_entry)
   }
   # Add these settlers into the population vector
-  nt_pred[3, ] <- nt_pred[3, ] + settlers_i
+  nt_pred[NTP_SETTLERS, ] <- nt_pred[NTP_SETTLERS, ] + settlers_i
   # Intervention coral -- the below assumes the intervention corals enter the
   # continuous stage directly (i.e. all mortality prior to this is accounted
   # for)
@@ -266,11 +266,11 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
       number_corals_space <- number_corals_space * intervention_ti_ft$proportion
       if (number_corals_space > 0) {
         if (number_corals_space > intervention_ti_ft$no_int_corals) {
-          nt_pred[4:103, ] <- nt_pred[4:103, ] +
+          nt_pred[NTP_SIZE, ] <- nt_pred[NTP_SIZE, ] +
             round(intervention_ti_ft$no_int_corals *
                     (distribution %*% t(tolerance_dist)))
         } else {
-          nt_pred[4:103, ] <- nt_pred[4:103, ] +
+          nt_pred[NTP_SIZE, ] <- nt_pred[NTP_SIZE, ] +
             round(number_corals_space * (distribution %*% t(tolerance_dist)))
         }
       }
@@ -306,7 +306,7 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
     if (p_mort_cyclone <= 0) {
       p_mort_cyclone <- 0
     }
-    nt_pred[4:103, ] <- cov2num(
+    nt_pred[NTP_SIZE, ] <- cov2num(
       meshpoints_pred = meshpoints_pred, nt_pred = nt_pred,
       polygon_area = polygon_area, p_mort = p_mort_cyclone
     )
@@ -335,12 +335,12 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
   juveniles <- max(which(meshpoints_pred < 4.37))
   # keep same size structure -- reduce cover by certain amount due to this
   # mortality
-  nt_pred[(juveniles + 4):103, ] <- cov2num_diff(
+  nt_pred[(juveniles + NTP_SIZE_START):NTP_SIZE_END, ] <- cov2num_diff(
     meshpoints_pred = meshpoints_pred,
     nt_pred = nt_pred, polygon_area = polygon_area, p_mort = p_mort
   )[(juveniles + 1):100, ]
   # COTS mortality
-  nt_pred[4:103, ] <- cots_mortality(
+  nt_pred[NTP_SIZE, ] <- cots_mortality(
     nt_pred = nt_pred, ft = ft, meshpoints_pred = meshpoints_pred,
     cots_mort_yearly_ageclass = cots_mort_yearly_ageclass, odds = odds,
     cots_ti = cots_ti, meshpoints = meshpoints, nt = nt,

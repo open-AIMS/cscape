@@ -19,13 +19,13 @@ initialise_arrays <- function(input_data, site_names, fts, verbose = TRUE) {
   # Create out_array
   out_array <- array(0, c(
     length(nyears) + 1, length(site_names), 2, length(fts),
-    length(heat_tolerance_classes), 107
+    length(heat_tolerance_classes), VALUE_LEN
   ))
   dimnames(out_array) <- structure(list(
     year = (input_data$year_start - 1):input_data$year_end,
     reef_siteid = c(site_names), intervened = c("no", "yes"), ft = fts,
     enhancement = as.character(heat_tolerance_classes),
-    value = c("cover", as.character(1:105), "lambda")
+    value = c("cover", as.character(seq_len(NT_LEN)), "lambda")
   ))
   # Create larvae pool array
   lpool <- array(0, c(
@@ -190,7 +190,7 @@ initialise_populations <- function(out_array, input_data, site_names, fts, kappa
       out_array[1, site_index, 1, ft, , 1] <- pop_cover_t0$ct0 * init_dist
       out_array[
         1, site_index, 1, ft, ,
-        4:106
+        VAL_NT_PRED
       ] <- t(t(init_dist)) %*% pop_cover_t0$nt0
       # Setup intervention sites
       if (
@@ -204,12 +204,12 @@ initialise_populations <- function(out_array, input_data, site_names, fts, kappa
         } else {
           prop <- 1
         }
-        out_array[1, site_index, 2, ft, , 2:106] <- prop * out_array[
-          1, site_index, 1, ft, , 2:106
+        out_array[1, site_index, 2, ft, , VAL_NT] <- prop * out_array[
+          1, site_index, 1, ft, , VAL_NT
         ]
-        out_array[1, site_index, 1, ft, , 2:106] <- out_array[
-          1, site_index, 1, ft, , 2:106
-        ] - out_array[1, site_index, 2, ft, , 2:106]
+        out_array[1, site_index, 1, ft, , VAL_NT] <- out_array[
+          1, site_index, 1, ft, , VAL_NT
+        ] - out_array[1, site_index, 2, ft, , VAL_NT]
         out_array[1, site_index, 2, ft, , 1] <- out_array[
           1, site_index, 1, ft, , 1
         ]

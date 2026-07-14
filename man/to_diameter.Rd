@@ -19,4 +19,3 @@ formula 2 * sqrt(area / pi).
 \details{
 Converts coral area measurements to equivalent circular diameter.
 }
-\keyword{internal}

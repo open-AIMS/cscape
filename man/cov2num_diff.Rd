@@ -27,4 +27,3 @@ cover for each column separately.
 Redistributes coral population after mortality with differential treatment
 across columns.
 }
-\keyword{internal}

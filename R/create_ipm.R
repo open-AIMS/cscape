@@ -79,7 +79,7 @@ create_ipm <- function(ipm_input, ft, wave_exposure, depth_cat, habitat_eco_i,
   growth <- size_t1 - size_t0
   pred_growth_i <- size_t0 + growth
   pred_surv_i <- ipm_predict_subset$surv
-  sigma_growth <- ipm_input[[ft]]$sigma_growth[1:100]
+  sigma_growth <- ipm_input[[ft]]$sigma_growth[seq_len(N_SIZE_CLASSES)]
   # Calculate edges of IPM (as opposed to meshpoints, required for CDF
   # probability method)
   # 101 edges for 100 bins

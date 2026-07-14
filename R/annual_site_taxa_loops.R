@@ -244,7 +244,7 @@ site_loop <- function(site, site_names, year_index, year_index2, year_i, kappa,
   if (is.na(cyclone_ti)) {
     cyclone_ti <- 0
   }
-  cots_ti <- reef_temporal$disturbances[year_index2, site_index, 4:7]
+  cots_ti <- reef_temporal$disturbances[year_index2, site_index, DIST_COTS]
   cots_ti <- cots_ti / 10000 * area_i
   values_i <- array(0, dim(main_envir$out_array)[3:6])
   values_names <- dimnames(main_envir$out_array)
@@ -313,7 +313,7 @@ site_loop <- function(site, site_names, year_index, year_index2, year_i, kappa,
         # larvae and eggs from previous timestep but will now be zeroed,
         # they have already been converted to recruits and/or put into
         # larvae pool
-        nt_i <- menv$out_array[y, s, i, sp, , 2:106]
+        nt_i <- menv$out_array[y, s, i, sp, , VAL_NT]
         # dim(nt_i)[1] == 1 when there is only one heat tolerance enhancement
         # class (no thermal variation) — nt_i is a vector, so index with [pos]
         # not [, pos]. When multiple enhancement classes exist, nt_i is a
@@ -323,9 +323,9 @@ site_loop <- function(site, site_names, year_index, year_index2, year_i, kappa,
         #   `settler stage` = 5
         # ) as these were processed in the previous timestep.
         if (dim(nt_i)[1] == 1) {
-          nt_i[1:5] <- 0
+          nt_i[NT_EARLY] <- 0
         } else {
-          nt_i[, 1:5] <- 0
+          nt_i[, NT_EARLY] <- 0
         }
         nt_i
       }, i = i, ...)
@@ -416,16 +416,16 @@ site_loop <- function(site, site_names, year_index, year_index2, year_i, kappa,
       # larvae and eggs from previous timestep but will now be zeroed,
       # they have already been converted to recruits and/or put into
       # larvae pool
-      nt_i <- main_envir$out_array[year_index, site_index, 1, ft, , 2:106]
+      nt_i <- main_envir$out_array[year_index, site_index, 1, ft, , VAL_NT]
       # dim(nt_i)[1] == 1 when there is only one heat tolerance enhancement class
       # (no thermal variation) — nt_i is a vector, so index with [pos] not [, pos]
       # When multiple enhancement classes exist, nt_i is a matrix — index with [, pos]
       # Zero out early life stages (eggs=1, received larvae=2, settlers=3,
       # larvae pool=4, settler stage=5) as these were processed in the previous timestep
       if (dim(nt_i)[1] == 1) {
-        nt_i[1:5] <- 0
+        nt_i[NT_EARLY] <- 0
       } else {
-        nt_i[, 1:5] <- 0
+        nt_i[, NT_EARLY] <- 0
       }
       nt_list[[ft]] <- nt_i
     }
@@ -512,7 +512,7 @@ taxa_loop <- function(ft, external_eggs_ti, larvae_received_i, temp_growth_ti,
   for (i in seq_along(nt_list)) {
     # this is total coral cover
     cover_tot[[i]] <- get_tcover_summed(
-      nt_t = nt_list[[i]][, 3:105], meshpoints_ti = meshpoints[[i]],
+      nt_t = nt_list[[i]][, NT_TO_NTPRED], meshpoints_ti = meshpoints[[i]],
       polygon_area = area_i_cm
     )
   }
@@ -616,7 +616,7 @@ taxa_loop <- function(ft, external_eggs_ti, larvae_received_i, temp_growth_ti,
   # setting `lambda_i <- lambda(ipm_pd_mat)`
   # Store new information on coral cover, size structure and lambda
   # create empty array
-  values <- array(0, c(dim(nt_pred)[2], 107))
+  values <- array(0, c(dim(nt_pred)[2], VALUE_LEN))
   values[, 1] <- sapply(1:dim(nt_pred)[2], function(x, nt_pred, meshpoints_pred, polygon_area) {
     get_tcover(nt = t(nt_pred[, x]), meshpoints = meshpoints_pred, polygon_area = polygon_area)
   }, nt_pred = nt_pred, meshpoints_pred = meshpoints_pred, polygon_area = area_i_cm, simplify = "vector") # coral cover
@@ -624,7 +624,7 @@ taxa_loop <- function(ft, external_eggs_ti, larvae_received_i, temp_growth_ti,
   values[, 2] <- external_eggs_ft
   # settlers received
   values[, 3] <- larvae_received_ft
-  values[, 4:106] <- t(nt_pred)
-  values[, 107] <- lambda_i
+  values[, VAL_NT_PRED] <- t(nt_pred)
+  values[, VAL_LAMBDA] <- lambda_i
   values
 }

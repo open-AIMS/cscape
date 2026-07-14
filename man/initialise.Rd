@@ -32,4 +32,3 @@ settlers to zero.
 Sets initial coral population structure based on stable stage distribution
 and target cover.
 }
-\keyword{internal}

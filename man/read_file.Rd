@@ -24,4 +24,3 @@ Uses \code{\link[base]{file.path}} to construct the full path from
 \details{
 Convenience function for reading CSV files from a specified folder path.
 }
-\keyword{internal}

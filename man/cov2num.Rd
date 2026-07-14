@@ -27,4 +27,3 @@ vectors.
 Redistributes coral population after mortality events based on proportional
 area loss.
 }
-\keyword{internal}
