@@ -3,13 +3,14 @@ Title: Spatially Explicit Coral Metacommunity Modelling
 Version: 1.0.0
 Authors@R: c(
     person("Vanessa", "Haller", , "v.haller@aims.gov.au", role = "aut"),
-    person("Anna", "Cresswell", , "a.cresswell@aims.gov.au", role = "aut"),
+    person("Anna", "Cresswell", , "a.cresswell@aims.gov.au", role = c("aut", "cre")),
     person("Juan", "Ortiz", , "j.ortiz@aims.gov.au", role = "aut"),
     person("Manuel", "Gonzalez-Rivero", , "M.GonzalezRivero@aims.gov.au", role = "aut"),
     person("James", "Gilmour", , "j.gilmour@aims.gov.au", role = "aut"),
     person("Diego", "Barneche", , "d.barneche@aims.gov.au", role = "aut"),
     person("Justin", "Moore", , "j.moore@aims.gov.au", role = "aut"),
-    person("Osayande Pascal", "Omondiagbe", , "pascalomondiagbe@gmail.com", role = c("aut", "cre")),
+    person("Osayande Pascal", "Omondiagbe", , "p.omondiagbe@aims.gov.au", role = c("aut")),
+    person("Carolina Castro", " Sanguino", , "C.CastroSanguino@aims.gov.au", role = "ctb"),
     person("Daphne", "Oh", , "d.oh@aims.gov.au", role = "ctb"),
     person("Australian Institute of Marine Science", role = "cph")
     )
