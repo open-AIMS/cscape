@@ -17,22 +17,23 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Osayande Pascal Omondiagbe \email{pascalomondiagbe@gmail.com}
+\strong{Maintainer}: Anna Cresswell \email{a.cresswell@aims.gov.au}
 
 Authors:
 \itemize{
-  \item Osayande Pascal Omondiagbe \email{pascalomondiagbe@gmail.com}
-  \item Vanessa Haller \email{v.haller@aims.gov.au}
   \item Anna Cresswell \email{a.cresswell@aims.gov.au}
+  \item Vanessa Haller \email{v.haller@aims.gov.au}
   \item Juan Ortiz \email{j.ortiz@aims.gov.au}
   \item Manuel Gonzalez-Rivero \email{M.GonzalezRivero@aims.gov.au}
   \item James Gilmour \email{j.gilmour@aims.gov.au}
   \item Diego Barneche \email{d.barneche@aims.gov.au}
   \item Justin Moore \email{j.moore@aims.gov.au}
+  \item Osayande Pascal Omondiagbe \email{p.omondiagbe@aims.gov.au}
 }
 
 Other contributors:
 \itemize{
+  \item Carolina Castro Sanguino \email{C.CastroSanguino@aims.gov.au} [contributor]
   \item Daphne Oh \email{d.oh@aims.gov.au} [contributor]
   \item Australian Institute of Marine Science [copyright holder]
 }

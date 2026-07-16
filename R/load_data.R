@@ -120,8 +120,8 @@ load_interventions <- function(input_data, reef_spatial) {
     rootdir_data, "/data/Interventions", as.character(id), ".RData"
   )
   interventions <- readRDS(intervention_file_name)
-  coral_intervention <- interventions$coral
-  fogging <- interventions$fogging
+  coral_intervention <- interventions$Coral
+  fogging <- interventions$Fogging
   # Setup rubble
   rubble <- expand.grid(
     year = c((input_data$year_start - 1):input_data$year_end),
