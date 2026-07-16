@@ -9,8 +9,8 @@ Authors@R: c(
     person("James", "Gilmour", , "j.gilmour@aims.gov.au", role = "aut"),
     person("Diego", "Barneche", , "d.barneche@aims.gov.au", role = "aut"),
     person("Justin", "Moore", , "j.moore@aims.gov.au", role = "aut"),
-    person("Osayande Pascal", "Omondiagbe", , "p.omondiagbe@aims.gov.au", role = c("aut")),
-    person("Carolina Castro", " Sanguino", , "C.CastroSanguino@aims.gov.au", role = "ctb"),
+    person("Osayande Pascal", "Omondiagbe", , "p.omondiagbe@aims.gov.au", role = "aut"),
+    person("Carolina Castro", "Sanguino", , "C.CastroSanguino@aims.gov.au", role = "ctb"),
     person("Daphne", "Oh", , "d.oh@aims.gov.au", role = "ctb"),
     person("Australian Institute of Marine Science", role = "cph")
     )
@@ -49,3 +49,4 @@ VignetteBuilder: knitr
 URL: https://open-aims.github.io/c-scape/
 BugReports: https://github.com/open-AIMS/c-scape/issues
 Config/testthat/edition: 3
+LazyData: true
