@@ -2,7 +2,7 @@
 % Please edit documentation in R/save_outputs.R
 \name{save_all}
 \alias{save_all}
-\title{Save All Outputs with Matching Names}
+\title{Save All Outputs with Matching Names (rep-suffixed by default)}
 \usage{
 save_all(
   out_array,
@@ -13,27 +13,6 @@ save_all(
   export_adria = TRUE
 )
 }
-\arguments{
-\item{out_array}{Output array (or main_envir)}
-
-\item{input_data}{input_data list (or NULL if out_array is main_envir)}
-
-\item{reef_spatial}{Reef spatial data (or NULL to auto-load)}
-
-\item{filename}{Custom filename (without path) or full path}
-
-\item{fpath}{Data path (optional, uses input_data$rootdir_data if NULL)}
-
-\item{export_adria}{Whether to export ADRIA format (default TRUE)}
-}
-\value{
-List with file paths
-}
 \description{
-Save both the output array and ADRIA export with matching filenames.
-}
-\examples{
-\dontrun{
-save_all(out_array, input_data, reef_spatial, filename = "my_run")
-}
+Save All Outputs with Matching Names (rep-suffixed by default)
 }

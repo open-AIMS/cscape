@@ -6,7 +6,8 @@
 \usage{
 cscape_sim(
   input_data,
-  rubble_handle,
+  fun_path,
+  rubble_handle = FALSE,
   export_adria = FALSE,
   yearly_callback = NULL,
   seed = 3381,
@@ -16,7 +17,9 @@ cscape_sim(
 }
 \arguments{
 \item{input_data}{\code{\link[base]{list}}. Input configuration for the
-simulation.}
+simulation. \code{input_data$rep_index} selects which replicate of the
+disturbance file to use; it is set by the runner from the \code{num_repeats}
+column of ScenarioID.xlsx and drives the \verb{_rep_N} output suffix.}
 
 \item{rubble_handle}{\code{\link[base]{logical}}. Whether to handle rubble
 dynamics.}

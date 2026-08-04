@@ -41,21 +41,33 @@ load_reef_spatial <- function(input_data) {
 #' Extracted from cscape_sim.R lines 105-128
 #'
 #' @param input_data input_data list
-#' @param rcp RCP scenario
+#' @param rep_index \code{\link[base]{integer}}. Replicate index of the
+#' disturbance file to run (one element of the expanded `num_repeats` spec).
 #' @param fts Functional types
 #' @param temp_growth_switch Temperature growth switch
 #' @return reef_temporal list
 #' @export
-load_reef_temporal <- function(input_data, rcp, fts, temp_growth_switch) {
+load_reef_temporal <- function(input_data, rep_index, fts, temp_growth_switch) {
   rootdir_data <- input_data$rootdir_data
   reef_temporal_file_name <- paste(
     rootdir_data, "data", input_data$disturbance_file, sep = "/"
   )
   reef_temporal <- readRDS(reef_temporal_file_name)
-  # Select the RCP realisation
-  reef_temporal$disturbances <- reef_temporal$disturbances[, , rcp, ]
-  reef_temporal$eggs <- reef_temporal$eggs[, , rcp, ]
-  reef_temporal$temp_growth <- reef_temporal$temp_growth[, , rcp, ]
+  # Select the replicate (3rd dimension of each disturbance array)
+  rep_index <- as.integer(rep_index)
+  if (length(rep_index) != 1L || is.na(rep_index)) {
+    stop("rep_index must be a single integer, got: ", paste(rep_index, collapse = ","))
+  }
+  n_reps <- dim(reef_temporal$disturbances)[3]
+  if (rep_index < 1L || rep_index > n_reps) {
+    stop(
+      "num_repeats asked for replicate ", rep_index, " but '",
+      input_data$disturbance_file, "' only has ", n_reps, " replicate(s)."
+    )
+  }
+  reef_temporal$disturbances <- reef_temporal$disturbances[, , rep_index, ]
+  reef_temporal$eggs <- reef_temporal$eggs[, , rep_index, ]
+  reef_temporal$temp_growth <- reef_temporal$temp_growth[, , rep_index, ]
   # Switch to turn temp_growth off
   if (!temp_growth_switch) {
     reef_temporal$temp_growth <- array(1, dim(reef_temporal$temp_growth))
@@ -67,7 +79,7 @@ load_reef_temporal <- function(input_data, rcp, fts, temp_growth_switch) {
       0, dim(reef_temporal$eggs[ , , not_select_fts])
     )
   }
-  message("Temporal loaded")
+  message("Temporal loaded (replicate ", rep_index, ")")
   reef_temporal
 }
 #' Load connectivity Data

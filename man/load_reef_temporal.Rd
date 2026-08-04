@@ -4,12 +4,13 @@
 \alias{load_reef_temporal}
 \title{Load Reef Temporal (Disturbance) Data}
 \usage{
-load_reef_temporal(input_data, rcp, fts, temp_growth_switch)
+load_reef_temporal(input_data, rep_index, fts, temp_growth_switch)
 }
 \arguments{
 \item{input_data}{input_data list}
 
-\item{rcp}{RCP scenario}
+\item{rep_index}{\code{\link[base]{integer}}. Replicate index of the
+disturbance file to run (one element of the expanded \code{num_repeats} spec).}
 
 \item{fts}{Functional types}
 
