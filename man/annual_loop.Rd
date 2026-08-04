@@ -143,6 +143,9 @@ arrays.}
 each reef site.}
 
 \item{seed}{\code{\link[base]{integer}}. Random seed for reproducibility.}
+
+\item{rep_index}{\code{\link[base]{integer}}. Replicate index of the
+disturbance file currently being simulated (from \code{num_repeats}).}
 }
 \value{
 \code{\link[base]{array}} with updated population data for the year

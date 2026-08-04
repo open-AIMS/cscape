@@ -222,3 +222,152 @@ stsp_num <- function(x) {
     (\(y) y[[1]])() |>
     as.numeric()
 }
+
+#' Parse a `num_repeats` Specification into Replicate Indices
+#'
+#' Expands the `num_repeats` column of `ScenarioID.xlsx` (formerly `RCP`) into
+#' an integer vector of replicate indices of the disturbance file.
+#' Accepted forms:
+#' \itemize{
+#'   \item `"1"`     -> `1`
+#'   \item `"1,2"`   -> `c(1, 2)`
+#'   \item `"1:4"`   -> `c(1, 2, 3, 4)`
+#'   \item `"1,3,5"` -> `c(1, 3, 5)`
+#'   \item `"1:3,7"` -> `c(1, 2, 3, 7)`
+#' }
+#' `"1-4"` is accepted as a synonym for `"1:4"`, because Excel users type it.
+#' An NA or blank *cell* falls back to `default` (replicate 1), which reproduces
+#' the behaviour of the old single-valued `RCP` column. A missing *column*
+#' (`Scenarios$num_repeats` is NULL, e.g. the header is still `RCP`, or is
+#' capitalised) is an error, not a fallback -- otherwise a typo in the
+#' spreadsheet header would silently run replicate 1 for every scenario.
+#'
+#' @param spec Scalar character or numeric, e.g. `Scenarios$num_repeats[i]`.
+#' @param default \code{\link[base]{integer}}. Used when `spec` is NA/blank/NULL.
+#' @param scenario_id Optional scenario id, used only to make errors readable.
+#' @return Sorted \code{\link[base]{integer}} vector of unique replicate indices.
+#' @export
+parse_num_repeats <- function(spec, default = 1L, scenario_id = NA) {
+  where <- if (is.na(scenario_id)) "" else paste0(" (scenario ", scenario_id, ")")
+  if (is.null(spec)) {
+    stop(
+      "No `num_repeats` column found in ScenarioID.xlsx", where,
+      ". The header must be spelled exactly `num_repeats` (lower case) -- ",
+      "`Scenarios$num_repeats` is case-sensitive and returns NULL otherwise.",
+      call. = FALSE
+    )
+  }
+  if (length(spec) == 0L) {
+    stop(
+      "No ScenarioID row matched", where,
+      " when looking up `num_repeats`.", call. = FALSE
+    )
+  }
+  if (length(spec) > 1L) {
+    spec <- spec[1L]
+  }
+  # Excel autoformats specs like `1:4` into a time (1:04:00 AM) and stores a
+  # fraction of a day. readxl then returns a POSIXct, or -- if the column is
+  # mixed -- the serial number as a string such as "0.0423611".
+  excel_time_hint <- paste0(
+    "Excel appears to have autoformatted this num_repeats cell as a TIME",
+    where, ". Typing `1:4` makes Excel store 1:04:00 AM. Fix: format the ",
+    "num_repeats column as Text and retype the value, prefix it with an ",
+    "apostrophe ('1:4), or use a comma list (1,2,3,4)."
+  )
+  if (inherits(spec, c("POSIXct", "POSIXt", "Date", "difftime", "hms"))) {
+    stop(excel_time_hint, call. = FALSE)
+  }
+  if (is.na(spec)) {
+    return(as.integer(default))
+  }
+  # Excel stores a lone '1' as a number, not as text
+  if (is.numeric(spec)) {
+    if (spec > 0 && spec < 1) {
+      stop(excel_time_hint, call. = FALSE)
+    }
+    if (spec != round(spec) || spec < 1) {
+      stop("num_repeats must be a positive whole number, got ", spec, where)
+    }
+    return(as.integer(spec))
+  }
+  s <- gsub("[[:space:]]", "", as.character(spec))
+  if (!nzchar(s)) {
+    return(as.integer(default))
+  }
+  # A bare decimal is almost certainly an Excel time serial, not a typo
+  if (grepl("^0?[.][0-9]+$", s)) {
+    stop(excel_time_hint, call. = FALSE)
+  }
+  valid <- "^[0-9]+([:-][0-9]+)?(,[0-9]+([:-][0-9]+)?)*$"
+  if (!grepl(valid, s)) {
+    stop(
+      "Cannot parse num_repeats = '", spec, "'", where, ". ",
+      "Expected forms: '1', '1,2', '1:4', '1,3,5' or '1:3,7'."
+    )
+  }
+  parts <- strsplit(s, ",", fixed = TRUE)[[1]]
+  reps <- unlist(lapply(parts, function(part) {
+    if (grepl("[:-]", part)) {
+      ends <- as.integer(strsplit(part, "[:-]")[[1]])
+      if (ends[2] < ends[1]) {
+        stop(
+          "num_repeats range '", part, "' runs backwards", where,
+          "; write it as '", ends[2], ":", ends[1], "'."
+        )
+      }
+      seq(from = ends[1], to = ends[2])
+    } else {
+      as.integer(part)
+    }
+  }))
+  reps <- sort(unique(as.integer(reps)))
+  if (any(reps < 1L)) {
+    stop("num_repeats indices must be >= 1", where)
+  }
+  reps
+}
+
+#' Validate the ScenarioID.xlsx Header Row
+#'
+#' Every column below is read by at least one runner via `Scenarios$<name>`,
+#' which is case-sensitive and does no partial matching -- a mistyped or
+#' space-padded header silently yields NULL, and the failure surfaces much
+#' later as a confusing error deep in the simulation. Check the whole sheet
+#' once, at read time, and report every problem together.
+#'
+#' @param scenarios \code{\link[base]{data.frame}} returned by `read_excel()`.
+#' @param required \code{\link[base]{character}} vector of column names.
+#' @return `TRUE` invisibly; stops with a combined message otherwise.
+#' @export
+check_scenario_columns <- function(scenarios, required = SCENARIO_COLUMNS) {
+  missing <- setdiff(required, names(scenarios))
+  if (length(missing) == 0L) {
+    return(invisible(TRUE))
+  }
+  near <- vapply(missing, function(m) {
+    hit <- names(scenarios)[trimws(tolower(names(scenarios))) == tolower(m)]
+    if (length(hit)) paste0(" (found `", hit[1], "` -- check case/spacing)") else ""
+  }, character(1))
+  stop(
+    "ScenarioID.xlsx is missing ", length(missing), " required column(s): ",
+    paste0("`", missing, "`", near, collapse = "; "),
+    call. = FALSE
+  )
+}
+
+#' Columns every runner reads out of ScenarioID.xlsx
+#'
+#' Kept next to `check_scenario_columns()` so the list is edited in one place
+#' when the spreadsheet gains or loses a column.
+#' @export
+SCENARIO_COLUMNS <- c(
+  "ID", "num_repeats", "temp_growth", "Region", "folder", "Intervention",
+  "Year_Start", "Year_End", "init_cover", "fts",
+  "HeatToleranceGroups", "HeatToleranceInit", "Heritability", "Plasticity",
+  "TradeOff", "Enhancement",
+  "Spatial_file", "Connectivity_file", "Disturbance_file", "Growth_Surv_file",
+  "Reef_siteids", "InterventionYears_start", "duration", "frequency",
+  "species", "species_proportions", "TotalCorals",
+  "Fogging_reducer", "Fogging_sites", "Fogging_start", "Deployment area"
+)

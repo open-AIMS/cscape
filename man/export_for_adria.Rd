@@ -2,7 +2,7 @@
 % Please edit documentation in R/save_outputs.R
 \name{export_for_adria}
 \alias{export_for_adria}
-\title{Export for ADRIAIndicators}
+\title{Export for ADRIAIndicators (preserves rep_index in metadata)}
 \usage{
 export_for_adria(
   out_array,
@@ -12,20 +12,6 @@ export_for_adria(
   intervention_idx = 1
 )
 }
-\arguments{
-\item{out_array}{Output array \link{years, sites, intervention, ft, enhancement, metrics}}
-
-\item{reef_spatial}{Reef spatial data}
-
-\item{input_data}{input_data list}
-
-\item{output_file}{Output file path}
-
-\item{intervention_idx}{Which intervention layer (1=non-intervened, 2=intervened)}
-}
-\value{
-Exported data structure
-}
 \description{
-Convert C-scape output to ADRIA format for Julia integration.
+Export for ADRIAIndicators (preserves rep_index in metadata)
 }

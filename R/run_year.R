@@ -10,7 +10,11 @@
 initialise_simulation <- function(input_data, rubble_handle = FALSE) {
   # Source Julia batch modules
   fts <- input_data$fts
-  rcp <- input_data$rcp
+  rep_index <- input_data$rep_index
+  if (is.null(rep_index)) rep_index <- input_data$rcp
+  if (is.null(rep_index) || is.na(rep_index)) rep_index <- 1L
+  rep_index <- as.integer(rep_index)
+  input_data$rep_index <- rep_index
   cyclone_rep <- input_data$cyclone_rep
   # Load data
   spatial_data <- load_reef_spatial(input_data)
@@ -21,7 +25,7 @@ initialise_simulation <- function(input_data, rubble_handle = FALSE) {
   totalreef_areas <- spatial_data$totalreef_areas
   site_depth <- spatial_data$site_depth
   reef_temporal <- load_reef_temporal(
-    input_data, rcp, fts, input_data$temp_growth_switch
+    input_data, rep_index, fts, input_data$temp_growth_switch
   )
   connec <- load_connectivity(input_data, site_names)
   interv_data <- load_interventions(input_data, reef_spatial)
@@ -57,7 +61,7 @@ initialise_simulation <- function(input_data, rubble_handle = FALSE) {
   main_envir$reef_temporal <- reef_temporal
   main_envir$connec <- connec
   main_envir$fts <- fts
-  main_envir$rcp <- rcp
+  main_envir$rep_index <- rep_index
   main_envir$cyclone_rep <- cyclone_rep
   main_envir$ipm_predict <- ipm_predict
   main_envir$coral_intervention <- interv_data$coral_intervention
@@ -86,9 +90,9 @@ initialise_simulation <- function(input_data, rubble_handle = FALSE) {
   main_envir$ext_larv_surv_sett <- ipm_predict$ecology$ext_larv_surv_sett
   main_envir$max_juvis_m2 <- ipm_predict$ecology$juvi_cap_new
   main_envir$intervention <- interv_data$coral_intervention
-
+  
   main_envir$fun_path <- fun_path
-
+  
   message(
     "Simulation initialised for years", input_data$year_start, "-",
     input_data$year_end
@@ -119,7 +123,7 @@ run_single_year <- function(year_i, main_envir, save_yearly = FALSE) {
   year_index2 <- which(year_i == years_temporal)
   message("=== year", year_i, "===\n")
   tic("year total")
-
+  
   
 }
 #' Run All years of Simulation

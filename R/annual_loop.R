@@ -11,8 +11,8 @@
 #' reef site.
 #' @param reef_temporal \code{\link[base]{list}}. Temporal disturbance data
 #' including DHW, cyclones, and COTS.
-#' @param rcp \code{\link[base]{numeric}}. Representative Concentration Pathway
-#' (climate scenario).
+#' @param rep_index \code{\link[base]{integer}}. Replicate index of the
+#' disturbance file currently being simulated (from `num_repeats`).
 #' @param fts \code{\link[base]{character}} vector. Functional types of coral
 #' species.
 #' @param nyears \code{\link[base]{numeric}} vector. All years in the simulation
@@ -62,7 +62,8 @@
 #' coral population dynamics including disturbances, connectivity, and
 #' interventions.
 annual_loop <- function(year_i, site_names, reef_areas, kappa, reef_temporal,
-                        rcp, fts, nyears, cyclone_rep, totalreef_areas, connec,
+                        rep_index, fts, nyears, cyclone_rep, totalreef_areas,
+                        connec,
                         dhw_threshold, site_depth, intervention,
                         intervened_sites, fogging, rubble, rubble_handle,
                         settle_prob, ext_larv_surv_sett, max_juvis_m2,
@@ -130,7 +131,7 @@ annual_loop <- function(year_i, site_names, reef_areas, kappa, reef_temporal,
                      year_i = year_i,
                      kappa = kappa,
                      reef_temporal = reef_temporal,
-                     rcp = rcp,
+                     rep_index = rep_index,
                      cyclone_rep = cyclone_rep,
                      reef_areas = reef_areas,
                      fts = fts,

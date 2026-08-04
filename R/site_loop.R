@@ -33,7 +33,7 @@
 #' intervened and non-intervened areas, calculating larval connectivity, and
 #' applying disturbances.
 site_loop <- function(site, site_names, year_index, year_index2, year_i, kappa,
-                      reef_temporal, rcp, cyclone_rep, reef_areas, fts,
+                      reef_temporal, rep_index, cyclone_rep, reef_areas, fts,
                       totalreef_areas, lpool_list, connec_t, dhw_threshold,
                       site_depth, intervention_i, intervened_sites, fogging_i,
                       rubble_i, rubble_handle, settle_prob, ext_larv_surv_sett,

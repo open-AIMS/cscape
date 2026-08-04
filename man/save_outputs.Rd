@@ -9,28 +9,16 @@ save_outputs(out_array, input_data, draw = NA, filename = NULL)
 \arguments{
 \item{out_array}{Output array}
 
-\item{input_data}{input_data list}
+\item{input_data}{input_data list (must include scenario_id; may include rep_index)}
 
 \item{draw}{Draw number}
 
 \item{filename}{Custom filename (without path) or full path.
-If NULL, uses default naming. If contains "/" or "\\", treated as full path.}
+If NULL, uses default naming with rep suffix.}
 }
 \value{
 List with file paths
 }
 \description{
 Save Simulation Outputs
-}
-\examples{
-\dontrun{
-# Default naming
-save_outputs(main_envir$out_array, main_envir$input_data, NA)
-
-# Custom filename (saved to model_outputs folder)
-save_outputs(main_envir$out_array, main_envir$input_data, NA, filename = "my_run.rds")
-
-# Full path
-save_outputs(main_envir$out_array, main_envir$input_data, NA, filename = "C:/results/my_run.rds")
-}
 }

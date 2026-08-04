@@ -7,7 +7,9 @@
 #' - Input modification
 #'
 #' @param input_data \code{\link[base]{list}}. Input configuration for the
-#' simulation.
+#' simulation. `input_data$rep_index` selects which replicate of the
+#' disturbance file to use; it is set by the runner from the `num_repeats`
+#' column of ScenarioID.xlsx and drives the `_rep_N` output suffix.
 #' @param rubble_handle \code{\link[base]{logical}}. Whether to handle rubble
 #' dynamics.
 #' @param export_adria \code{\link[base]{logical}}. Export for ADRIAIndicators
@@ -21,7 +23,8 @@
 #' @return Saves results to disk if \code{input_data$output = TRUE}
 #' @importFrom tictoc tic toc
 #' @export
-cscape_sim <- function(input_data, rubble_handle, export_adria = FALSE,
+cscape_sim <- function(input_data, fun_path, rubble_handle = FALSE,
+                       export_adria = FALSE,
                        yearly_callback = NULL, seed = 3381, verbose = TRUE,
                        ...) {
   main_envir <- environment()
@@ -48,7 +51,11 @@ cscape_sim <- function(input_data, rubble_handle, export_adria = FALSE,
   simulation_name <- input_data$simulation_name
   draw <- input_data$draw
   cyclone_rep <- input_data$cyclone_rep
-  rcp <- input_data$rcp
+
+  rep_index <- input_data$rep_index
+  if (is.null(rep_index) || is.na(rep_index)) rep_index <- 1L
+  rep_index <- as.integer(rep_index)
+  input_data$rep_index <- rep_index
   sites <- input_data$sites
   nyears <- input_data$year_start:input_data$year_end
   output <- input_data$output
@@ -61,7 +68,7 @@ cscape_sim <- function(input_data, rubble_handle, export_adria = FALSE,
   # Store in main_envir for modular function access
   main_envir$input_data <- input_data
   main_envir$fts <- fts
-  main_envir$rcp <- rcp
+  main_envir$rep_index <- rep_index
   main_envir$cyclone_rep <- cyclone_rep
   main_envir$rubble_handle <- rubble_handle
   # Load data (using modular functions if available)
@@ -82,7 +89,7 @@ cscape_sim <- function(input_data, rubble_handle, export_adria = FALSE,
   main_envir$site_depth <- site_depth
   ################################## SPATIOTEMPORAL DISTURBANCE ####
   reef_temporal <- load_reef_temporal(
-    input_data, rcp, fts,
+    input_data, rep_index, fts,
     input_data$temp_growth_switch
   )
   main_envir$reef_temporal <- reef_temporal
@@ -122,7 +129,7 @@ cscape_sim <- function(input_data, rubble_handle, export_adria = FALSE,
   # dhw threshold
   dhw_threshold <- 4
   main_envir$dhw_threshold <- dhw_threshold
-  if (verbose) message("Posterior ", draw)
+  if (verbose) message("Posterior ", draw, " | replicate ", rep_index)
   # Initialise populations
   pop_init <- initialise_populations(
     out_array, input_data, site_names, fts, kappa,
@@ -163,7 +170,8 @@ cscape_sim <- function(input_data, rubble_handle, export_adria = FALSE,
       year_i = year_i,
       site_names = site_names, reef_areas = reef_areas, kappa = kappa,
       reef_temporal = reef_temporal,
-      rcp = rcp, fts = fts, nyears = nyears, cyclone_rep = cyclone_rep,
+      rep_index = rep_index, fts = fts, nyears = nyears,
+      cyclone_rep = cyclone_rep,
       totalreef_areas = totalreef_areas,
       connec = connec, dhw_threshold = dhw_threshold, site_depth = site_depth,
       intervention = coral_intervention, intervened_sites = intervened_sites,
@@ -192,8 +200,9 @@ cscape_sim <- function(input_data, rubble_handle, export_adria = FALSE,
   # Export for ADRIA if requested
   if (export_adria) {
     adria_file <- file.path(rootdir_data, "adria_exports", paste0(
-      "adria_scenario_",
-      input_data$scenario_id, "_draw_", ifelse(is.na(draw), "NA", draw), ".rds"
+      "adria_scenario_", input_data$scenario_id,
+      "_rep_", rep_index,
+      "_draw_", ifelse(is.na(draw), "NA", draw), ".rds"
     ))
     export_for_adria(out_array, reef_spatial, input_data, adria_file)
   }

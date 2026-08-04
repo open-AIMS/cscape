@@ -12,7 +12,7 @@ site_loop(
   year_i,
   kappa,
   reef_temporal,
-  rcp,
+  rep_index,
   cyclone_rep,
   reef_areas,
   fts,
@@ -46,7 +46,7 @@ site_loop(
   year_i,
   kappa,
   reef_temporal,
-  rcp,
+  rep_index,
   cyclone_rep,
   reef_areas,
   fts,
@@ -93,8 +93,8 @@ reef site.}
 \item{reef_temporal}{\code{\link[base]{list}}. Temporal disturbance data
 including DHW, cyclones, and COTS.}
 
-\item{rcp}{\code{\link[base]{numeric}}. Representative Concentration Pathway
-(climate scenario).}
+\item{rep_index}{\code{\link[base]{integer}}. Replicate index of the
+disturbance file currently being simulated (from \code{num_repeats}).}
 
 \item{cyclone_rep}{\code{\link[base]{integer}}. Cyclone disturbance
 replication index.}
