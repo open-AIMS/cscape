@@ -21,6 +21,7 @@ research and scenario testing for reef resilience and restoration under climate 
 - [Project setup](#project-setup)
 - [Input files](#input-files)
 - [The ScenarioID table](#the-scenarioid-table)
+- [Disturbance replicates (`num_repeats`)](#disturbance-replicates-num_repeats)
 - [Running simulations](#running-simulations)
 - [Output structure](#output-structure)
 - [Working with results](#working-with-results)
@@ -53,8 +54,10 @@ research and scenario testing for reef resilience and restoration under climate 
   heritability and plasticity
 
 **Execution**
-- One function call per scenario (`run_cscape()`), or full scenario × posterior-draw
-  grids in parallel (`run_cscape_batch()`)
+- One function call per scenario (`run_cscape()`), or full scenario × posterior-draw ×
+  replicate grids in parallel (`run_cscape_batch()`)
+- A scenario can iterate over several stochastic replicates of the disturbance file in a
+  single call — see [Disturbance replicates](#disturbance-replicates-num_repeats)
 - Year-by-year stepping for interactive experiments
 
 ---
@@ -129,12 +132,35 @@ run_cscape(1010001, fpath)
 
 ## 4. Look at the results ----------------------------------------------------
 out <- readRDS(file.path(fpath, "model_outputs",
-                         "Array_scenario_1010001_draw_NA.rds"))
+                         "Array_scenario_1010001_rep_1_draw_NA.rds"))
 dim(out)   # [year, site, intervened, ft, thermal class, value]
 
 # Total coral cover through time (value index 1; drop the initial-conditions slot)
 plot(apply(out[-1, , , , , 1], 1, sum), type = "l",
      xlab = "Year", ylab = "Total coral cover")
+
+## 5. Run several disturbance replicates -------------------------------------
+# The num_repeats column of ScenarioID.xlsx says which stochastic replicate(s)
+# of the disturbance file a scenario uses: 1 | 1,2 | 1:4 | 1,3,5
+# Set it to 1,3,5 for this scenario, then:
+
+run_cscape_batch(1010001, fpath)
+#> Running 3 scenario/draw/replicate combination(s) sequentially ...
+#> RUNNING SCENARIO 1010001 (replicate 1)
+#> RUNNING SCENARIO 1010001 (replicate 3)
+#> RUNNING SCENARIO 1010001 (replicate 5)
+
+# One file per replicate -- they never overwrite each other
+list.files(file.path(fpath, "model_outputs"))
+#> Array_scenario_1010001_rep_1_draw_NA.rds
+#> Array_scenario_1010001_rep_3_draw_NA.rds
+#> Array_scenario_1010001_rep_5_draw_NA.rds
+
+# Override the spreadsheet for one call, without editing Excel
+run_cscape_batch(1010001, fpath, num_repeats = "1:4")
+
+# Or run a single replicate directly
+run_cscape(1010001, fpath, rep_index = 3)
 ```
 
 Notes on the above:
@@ -150,6 +176,8 @@ Notes on the above:
   rather than after a long run.
 - **The first run is slow** — IPM construction dominates. Later runs reuse the cache
   (`use_cached_ipm = TRUE` by default).
+- **`_rep_1` in the output name** is the disturbance replicate. Every output file carries
+  one; the example scenario runs replicate 1 only.
 
 Once that works, point `run_cscape()` at your own project folder — any directory containing
 `ScenarioID.xlsx`, `data/` and `model_outputs/` — and scale up with `run_cscape_batch()`.
@@ -321,9 +349,11 @@ Site order and coral group order must match the spatial and demography files exa
 (heat stress), `≈ 1` baseline, `> 1` enhanced. They are applied only when `temp_growth` is
 `TRUE` for the scenario in `ScenarioID.xlsx`.
 
-The **replicate** dimension (usually 20) is stochastic replication of the climate/disturbance
-sequence. The `RCP` column of the scenario table selects which replicate is used — replicate
-*n* is taken from `disturbances`, `eggs` and `temp_growth` consistently.
+The **replicate** dimension (usually 20) is stochastic replication of the
+climate/disturbance sequence. Which replicate(s) a scenario uses is set by the
+`num_repeats` column of the scenario table — replicate *n* is taken from `disturbances`,
+`eggs` and `temp_growth` consistently. See
+[Disturbance replicates](#disturbance-replicates-num_repeats).
 
 ### 4. Demography files
 
@@ -390,6 +420,10 @@ regressions, and the model's `newdata` supplies `ln_colonyarea_t`, `ubed90_media
 `ScenarioID.xlsx` (sheet `ScenarioID`, in the root of `fpath`) is the single source of truth
 for a run. You pass a scenario **ID** to `run_cscape()`; everything else is looked up here.
 
+Column names are read case-sensitively. The whole header is validated when the sheet is
+loaded, and a missing or mistyped column fails immediately with a message naming it —
+rather than silently reading as `NA` and surfacing much later.
+
 ### Run identification
 
 | Field | Description | Suggested default |
@@ -409,7 +443,7 @@ for a run. You pass a scenario **ID** to `run_cscape()`; everything else is look
 | `Region` | Region defining the fixed effect in the growth/survival regressions | `Offshore_Northern` / `Offshore_Central` / `Offshore_Southern` |
 | `Year_Start` | First simulated year | `2008` (GBR) |
 | `Year_End` | Last simulated year | `2100` |
-| `RCP` | Which stochastic replicate of the temporal file to use (1–20) | `1`; for a full counterfactual, create 20 rows, one per replicate |
+| `num_repeats` | Which stochastic replicate(s) of the temporal file to use (1–20). One row can now run several — see [Disturbance replicates](#disturbance-replicates-num_repeats) | `1`, or `1:20` for a full counterfactual |
 | `fts` | Functional types, `/`-separated. **Order must match `Growth_Surv_file`.** | `acro_table/acro_corym/...` |
 | `init_cover` | Either per-functional-type cover as a proportion of carrying capacity, `_`-separated (`0.1_0.1_0.1_0.1_0.1`) — so `0.1` with `k = 50` starts that type at 5% cover — **or** the name of a CSV with a `reef_siteid` column and one column of raw % cover per coral type, in order | |
 | `temp_growth` | Whether to apply the `temp_growth` multipliers from the temporal file | |
@@ -459,13 +493,114 @@ If `InterventionYears_start` is `NA`, no coral addition is set up. If it is set 
 `Deployment area` is `NA`, the model expects a pre-built
 `data/CoralAddition<scenario_id>.RDS`.
 
-### Deprecated fields
+### Deprecated and renamed fields
 
 | Field | Status |
 |-------|--------|
+| `RCP` | **Renamed to `num_repeats`.** The column never held a Representative Concentration Pathway — it selected a replicate of the disturbance file. Sheets still using `RCP` will fail the header check. |
 | `settle_prob` | **Not in use.** Now taken from the demography files. |
 | `max.juvis_m2` | **Not in use.** Now taken from `juvi_cap` in the demography files. Leave blank. |
 | `TradeOff` | Heat-tolerance/growth trade-off — **not currently functional.** |
+
+---
+
+## Disturbance replicates (`num_repeats`)
+
+The temporal file holds several stochastic replicates of the climate and disturbance
+sequence (dimension 3 of each array, usually 20). The `num_repeats` column says which of
+them a scenario runs.
+
+A single scenario row can now name several. Each replicate is a **separate simulation**,
+and each writes its own output file with a `_rep_N` suffix, so replicates never overwrite
+one another.
+
+| Cell value | Replicates run |
+|------------|----------------|
+| `1` | 1 |
+| `1,2` | 1 and 2 |
+| `1:4` | 1, 2, 3 and 4 |
+| `1,3,5` | 1, 3 and 5 |
+| `1:3,7` | 1, 2, 3 and 7 |
+
+`1-4` is accepted as a synonym for `1:4`. Whitespace is ignored, duplicates collapse, and
+the result is sorted. A blank cell falls back to replicate 1.
+
+This replaces the old workflow of creating 20 near-identical rows, one per replicate, for a
+full counterfactual — a single row with `1:20` now does the same thing.
+
+### Worked example
+
+Say scenario `11041201` should run replicates 1, 3 and 5. Set the cell:
+
+| ID | Year_Start | Year_End | num_repeats | Disturbance_file | ... |
+|----|-----------|----------|-------------|------------------|-----|
+| `11041201` | `2025` | `2100` | `1,3,5` | `TEMPORALFILE.Rdata` | |
+
+Then run the scenario. `run_cscape_batch()` expands the cell and runs one simulation per
+replicate:
+
+```r
+run_cscape_batch(11041201, fpath)
+#> Running 3 scenario/draw/replicate combination(s) sequentially ...
+#> RUNNING SCENARIO 11041201 (replicate 1)
+#> RUNNING SCENARIO 11041201 (replicate 3)
+#> RUNNING SCENARIO 11041201 (replicate 5)
+```
+
+Three files land in `model_outputs/`:
+
+```
+Array_scenario_11041201_rep_1_draw_NA.rds
+Array_scenario_11041201_rep_3_draw_NA.rds
+Array_scenario_11041201_rep_5_draw_NA.rds
+```
+
+**Check the expansion before running anything.** `dry_run = TRUE` assembles the inputs and
+simulates nothing, so a wrong spec costs seconds rather than hours:
+
+```r
+inputs <- run_cscape_batch(11041201, fpath, dry_run = TRUE)
+names(inputs)
+#> "scenario11041201_rep1" "scenario11041201_rep3" "scenario11041201_rep5"
+
+vapply(inputs, function(x) x$rep_index, integer(1))
+#> 1 3 5
+```
+
+**Run one replicate on its own** without touching the spreadsheet:
+
+```r
+run_cscape(11041201, fpath, rep_index = 3)
+```
+
+`run_cscape()` runs a single simulation, so it errors if `num_repeats` names more than one
+replicate and you haven't said which you want.
+
+**Override the column for a whole call** — useful for a quick test on one replicate, or for
+running a wider set than the sheet specifies:
+
+```r
+run_cscape_batch(11041201, fpath, num_repeats = 1)      # just replicate 1
+run_cscape_batch(11041201, fpath, num_repeats = "1:4")  # replicates 1-4
+```
+
+**Replicates cross with posterior draws.** This is 3 replicates x 100 draws = 300
+simulations, not 100:
+
+```r
+run_cscape_batch(11041201, fpath, draws = 1:100, parallel = TRUE, n_cores = 8)
+```
+
+Each output is named for both: `Array_scenario_11041201_rep_3_draw_57.rds`.
+
+> ⚠️ **Excel will mangle `1:4` unless the cell is text.** Typing `1:4` into an unformatted
+> cell makes Excel store `1:04:00 AM`. Format the `num_repeats` column as **Text** before
+> typing, prefix the value with an apostrophe (`'1:4`), or use a comma list (`1,2,3,4`),
+> which Excel never touches. C~scape detects a time-formatted cell and tells you how to fix
+> it rather than failing obscurely.
+
+Replicates are independent, so they parallelise well — see
+[Batches, draws and replicates](#batches-draws-and-replicates).
 
 ---
 
@@ -478,7 +613,8 @@ run_cscape(
   scenario_id    = 11041201,
   fpath          = "D:/model_runs/01_MyProject",
   draw           = NA,      # NA = mean demography; an integer = that posterior draw
-  cyclone_rep    = 1,
+  cyclone_rep    = 1,       # cyclone sequence index — NOT the disturbance replicate
+  rep_index      = NULL,    # which disturbance replicate; NULL = read from num_repeats
   rubble_handle  = FALSE,
   export_adria   = FALSE,   # also write an ADRIA-format export
   use_cached_ipm = TRUE,    # reuse cached IPM predictions where available
@@ -486,20 +622,29 @@ run_cscape(
 )
 ```
 
+`run_cscape()` runs **one** simulation. If `rep_index` is left `NULL` it reads the
+scenario's `num_repeats` cell, and errors if that names more than one replicate — use
+`run_cscape_batch()` for those. To run a specific replicate regardless of the spreadsheet:
+
+```r
+run_cscape(11041201, fpath, rep_index = 3)
+```
+
 `dry_run = TRUE` is the fastest way to check that a scenario row, its file paths and its
 intervention setup are all valid before committing to a long run.
 
-### Batches and posterior draws
+### Batches, draws and replicates
 
-`run_cscape_batch()` runs every combination of scenarios and posterior draws. The behaviour
-you get is determined by `draws` and `parallel`:
+`run_cscape_batch()` runs every combination of scenarios × posterior draws × replicates.
+Replicates come from each scenario's own `num_repeats` cell, so different scenarios in one
+call may contribute different numbers of runs.
 
 | `draws` | `parallel` | Behaviour |
 |---------|-----------|-----------|
-| `NA` | `FALSE` | Scenarios sequentially, mean demography |
-| vector | `FALSE` | Every scenario × draw, sequentially |
-| `NA` | `TRUE` | Scenarios in parallel, mean demography |
-| vector | `TRUE` | Full scenario × draw grid in parallel |
+| `NA` | `FALSE` | Scenarios × replicates sequentially, mean demography |
+| vector | `FALSE` | Every scenario × draw × replicate, sequentially |
+| `NA` | `TRUE` | Scenarios × replicates in parallel, mean demography |
+| vector | `TRUE` | Full scenario × draw × replicate grid in parallel |
 
 ```r
 # Several scenarios, mean demography, sequential — good for a first pass
@@ -512,12 +657,22 @@ run_cscape_batch(11041201, fpath, draws = 1:100, parallel = TRUE, n_cores = 4)
 run_cscape_batch(c(11041201, 11041202), fpath,
                  draws = 1:50, parallel = TRUE, n_cores = 8)
 
+# Override the spreadsheet: run replicates 1-4 for every scenario in the call
+run_cscape_batch(11041201, fpath, num_repeats = "1:4")
+
 # Inspect the inputs for every combination without running anything
 inputs <- run_cscape_batch(c(11041201, 11041202), fpath, dry_run = TRUE)
 ```
 
+The `num_repeats` argument overrides the column for every scenario in the call. It is
+useful for a quick single-replicate test (`num_repeats = 1`) without editing the
+spreadsheet.
+
 `cyc_seq` optionally maps each draw to a cyclone replicate; if `NULL`, `cyclone_rep = 1`
 throughout. Parallel runs require `foreach` and `doParallel`.
+
+**Watch the grid size.** Replicates multiply through: 2 scenarios × 50 draws × 4 replicates
+is 400 simulations, not 100. `dry_run = TRUE` reports the count before you commit.
 
 Memory, not CPU, is usually the binding constraint — each worker holds its own copy of the
 IPMs and the output array. Start with 2 cores and scale up while watching memory.
@@ -527,7 +682,7 @@ IPMs and the output array. Start with 2 cores and scale up while watching memory
 For interactive experiments (e.g. changing carrying capacity mid-run):
 
 ```r
-input_data <- run_cscape(11041201, fpath, dry_run = TRUE)
+input_data <- run_cscape(11041201, fpath, rep_index = 1, dry_run = TRUE)
 
 main_envir <- initialise_simulation(input_data, rubble_handle = FALSE)
 
@@ -540,7 +695,8 @@ for (year in 2013:2018) run_single_year(year, main_envir)
 save_outputs(main_envir$out_array, main_envir$input_data, draw = NA)
 ```
 
-`run_all_years(main_envir)` runs the remainder in one call.
+`run_all_years(main_envir)` runs the remainder in one call. `save_outputs()` requires
+`input_data$rep_index` to be set — `run_cscape(dry_run = TRUE)` sets it for you.
 
 ---
 
@@ -549,10 +705,19 @@ save_outputs(main_envir$out_array, main_envir$input_data, draw = NA)
 Each run writes one `.rds` file to `<fpath>/model_outputs/`, named
 
 ```
-Array_scenario_<ID>_draw_<DRAW>.rds
+Array_scenario_<ID>_rep_<REPLICATE>_draw_<DRAW>.rds
 ```
 
-It contains a single **6-dimensional array**:
+The `_rep_` segment is what keeps replicates of one scenario from overwriting each other.
+Juvenile-cap logs in `<fpath>/logs/` follow the same convention
+(`juvenile_cap_log<ID>_rep_<N>_draw_<D>.csv`), one file per combination, so parallel
+workers never share a file handle.
+
+> **Note for existing analysis code:** anything globbing
+> `Array_scenario_<ID>_draw_<DRAW>.rds` needs updating for the `_rep_` segment. Files
+> written before this change do not carry it.
+
+Each file contains a single **6-dimensional array**:
 
 ```
 out_array[year, site, intervened, ft, enhancement, value]
@@ -596,7 +761,7 @@ When plotting, either drop index 1 or label it "initial conditions".
 
 ```r
 out_array <- readRDS(file.path(fpath, "model_outputs",
-                               "Array_scenario_11041201_draw_NA.rds"))
+                               "Array_scenario_11041201_rep_1_draw_NA.rds"))
 
 # 1. Coral cover (value index 1), non-intervened portion only
 cover_df <- as.data.frame.table(out_array[, , "no", , , 1])
@@ -612,10 +777,33 @@ total_cover <- apply(out_array[-1, , , , , 1], 1, sum, na.rm = TRUE)
 plot(total_cover, type = "l", xlab = "Year", ylab = "Total coral cover")
 ```
 
+### Across replicates
+
+Replicates are the natural unit for an uncertainty envelope over the disturbance sequence:
+
+```r
+files <- list.files(file.path(fpath, "model_outputs"),
+                    pattern = "^Array_scenario_11041201_rep_[0-9]+_draw_NA\\.rds$",
+                    full.names = TRUE)
+
+reps <- vapply(files, function(f) {
+  out <- readRDS(f)
+  apply(out[-1, , , , , 1], 1, sum, na.rm = TRUE)   # total cover per year
+}, numeric(length(2008:2100)))
+
+matplot(reps, type = "l", lty = 1, col = grey(0.7),
+        xlab = "Year", ylab = "Total coral cover")
+lines(rowMeans(reps), lwd = 2)
+```
+
+The replicate number is recoverable from the filename, or from
+`input_data$rep_index` in a `dry_run` result.
+
 **ADRIA export.** `export_for_adria()` converts an output array to the ADRIA indicator
 format; `quick_export_for_adria(scenario_id, fpath, draw)` does the load-and-convert in one
 step, and `validate_adria_export()` checks the result. Passing `export_adria = TRUE` to
-`run_cscape()` exports automatically after the run.
+`run_cscape()` exports automatically after the run; ADRIA exports carry the same `_rep_N`
+suffix.
 
 > **TODO (pre-release):** the previous README documented `PostProcessing/` scripts for array
 > combination and NetCDF export. Confirm whether those still exist in the released repo, and
@@ -631,7 +819,7 @@ disturbance modules apply mortality.
 
 ```
 run_cscape() / run_cscape_batch()
-└── cscape_sim()
+└── cscape_sim()                             [once per scenario x draw x replicate]
     ├── load_reef_spatial() / load_reef_temporal() / load_connectivity() / load_interventions()
     ├── initialise_ipm_predict() ── initialise_ipm_cached()
     ├── initialise_arrays() ── initialise_populations()
@@ -646,15 +834,19 @@ run_cscape() / run_cscape_batch()
     └── save_outputs()
 ```
 
+The chosen replicate is resolved once in `run_cscape()`, carried as
+`input_data$rep_index`, used by `load_reef_temporal()` to slice dimension 3 of the
+disturbance arrays, and used again by `save_outputs()` to build the `_rep_N` filename.
+
 | Area | Files | Key functions |
 |------|-------|---------------|
 | Entry points | `run_cscape.R` | `run_cscape()`, `run_cscape_batch()` |
-| Simulation engine | `cscape_sim.R`, `annual_site_taxa_loops.R`, `run_year.R` | `cscape_sim()`, `annual_loop()`, `site_loop()`, `taxa_loop()`, `initialise_simulation()`, `run_single_year()`, `run_all_years()` |
+| Simulation engine | `cscape_sim.R`, `annual_loop.R`, `site_loop.R`, `taxa_loop.R`, `run_year.R` | `cscape_sim()`, `annual_loop()`, `site_loop()`, `taxa_loop()`, `initialise_simulation()`, `run_single_year()`, `run_all_years()` |
 | IPM & demography | `create_ipm.R`, `ipm_pred.R`, `initialise_ipm.R`, `initialise_IPMpredict.R` | `create_ipm()`, `ipm_pred()`, `initialise_ipm_cached()`, `initialise_ipm_predict()` |
 | Disturbances | `dhw_mortality.R`, `cots_mortality.R` | `create_dhw()`, `cots_mortality()` |
 | Interventions | `intervention_setup.R` | `setup_coral_addition()`, `setup_cooling_shading()` |
 | Data I/O | `load_data.R`, `save_outputs.R` | `load_reef_spatial()`, `load_connectivity()`, `save_outputs()`, `export_for_adria()` |
-| Utilities | `ancillary_functions.R`, `initialise_arrays.R` | `to_area()`, `to_diameter()`, `get_tcover()`, `initialise_arrays()` |
+| Utilities | `ancillary_functions.R`, `initialise_arrays.R` | `to_area()`, `to_diameter()`, `get_tcover()`, `parse_num_repeats()`, `check_scenario_columns()`, `initialise_arrays()` |
 | Example data | `simulate_reef.R` | `create_example_project()`, `create_simulated_reef_data()`, `create_connectivity_matrix()`, `create_temporal_file()` |
 
 ---
@@ -665,12 +857,19 @@ run_cscape() / run_cscape_batch()
 |---------|--------------------|
 | `ScenarioID.xlsx not found in fpath` | `fpath` must point at the *project* folder, not `data/` |
 | `Scenario id <n> not found` | The `ID` column in `ScenarioID.xlsx` doesn't contain that ID (check for text-vs-number formatting in Excel) |
+| `ScenarioID.xlsx is missing N required column(s)` | A header is absent or mistyped. The message names each one, and flags close matches differing only in case or spacing. Sheets still using `RCP` need it renamed to `num_repeats`. |
+| `Excel appears to have autoformatted this num_repeats cell as a TIME` | Typing `1:4` into an unformatted cell stores `1:04:00 AM`. Format the column as Text and retype, use `'1:4`, or use `1,2,3,4`. |
+| `num_repeats asked for replicate N but <file> only has M replicate(s)` | The spec names a replicate beyond dimension 3 of the disturbance file |
+| `rep_index must be a single replicate index` | `run_cscape()` runs one simulation; use `run_cscape_batch()` for several replicates |
+| `input_data$rep_index is not set` | Saving outside `run_cscape()` — set `rep_index` on the input list first |
 | Subscript out of bounds when loading connectivity | Site names in the connectivity dimnames don't match `reef_siteid` in the spatial file |
 | Coral cover collapses or explodes immediately | Check the connectivity orientation (rows = destination) and that `init_cover` is a *proportion of K*, not raw cover |
 | `all connections are in use` | `options(connections = 200); closeAllConnections()` before a parallel run |
-| Out of memory during parallel runs | Reduce `n_cores`, or run draws sequentially |
+| Out of memory during parallel runs | Reduce `n_cores`, or run fewer replicates/draws at a time |
 | Simulation completes but nothing is written | Check `model_outputs/` exists and `input_data$output` is `TRUE` |
+| Analysis script finds no output files | Filenames now include `_rep_N`; update any glob built on the old pattern |
 | Very slow first run | IPM construction dominates; leave `use_cached_ipm = TRUE` so subsequent runs reuse the cache |
+| `unused argument (rep_index = ...)` | A stale copy of `annual_loop()` or `site_loop()` is loaded. Restart R and reload the package; check for duplicate definitions across files in `R/`. |
 
 ---
 
