@@ -1,14 +1,13 @@
 # C~scape
 
-**A spatially explicit coral metacommunity modelling framework.**
+**A spatially-explicit coral metacommunity modelling framework.**
 
-C~scape simulates coral cover, size-structured demography, disturbance impacts and
-restoration interventions across many reef sites over decadal timescales. Coral
+C~scape simulates size-structured coral communities across a mosaic of 'sites' across reef(s). Coral
 population dynamics are represented with Integral Projection Models (IPMs) fitted to
-field data (e.g. EcoRRAP), coupled across space by larval connectivity and forced by
-heat stress, cyclones and Crown-of-Thorns Starfish (COTS).
+field vital rate data (e.g. the EcoRRAP monitoring program). Community dynamics are driven by competition for space through consideration of coral cover and available substrate. Metapopulations and communities are formed by larval connectivity. Disturbance-induced mortality is forced by
+heat stress, cyclones and Crown-of-Thorns Starfish (COTS), which each have mortality functions associated. Heat stress mortality is associated with the selection of thermal tolerance such that adaptation is modelled. The modelling framework is designed to capture core stages and processes in the coral life cycle which allows restoration actions and interventions to be simulated.
 
-It is developed at the **Australian Institute of Marine Science (AIMS)** to support
+C~scape is developed at the **Australian Institute of Marine Science (AIMS)** to support
 research and scenario testing for reef resilience and restoration under climate change.
 
 ---
@@ -33,15 +32,15 @@ research and scenario testing for reef resilience and restoration under climate 
 
 ## Key features
 
-**Size-structured coral demography (IPMs)**
-- Continuous size classes plus discrete early life stages (eggs, larvae, settlers)
+**Size-structured coral demography**
+- 100 continuous size classes plus discrete early life stages (eggs, larvae, settlers)
 - Growth, survival and fecundity from Bayesian regressions (`brms`) fitted to field data
 - Density-dependent juvenile settlement cap based on available space
 
 **Disturbance modules**
-- **Heat stress** — DHW-driven bleaching mortality, resolved by thermal tolerance class
-- **Cyclones** — category- and depth-dependent mortality by coral functional type
-- **COTS** — predation as a function of coral cover and size structure
+- **Heat stress** — DHW-driven bleaching mortality, resolved by thermal tolerance class and site depth
+- **Cyclones** — cyclone category- and depth-dependent mortality by coral functional type
+- **COTS** — predation as a function of coral cover, size structure and coral type
 
 **Interventions**
 - Coral deployment (with size distribution and thermal enhancement)
