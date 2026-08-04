@@ -7,6 +7,10 @@
 ##   draws = <vec>,     parallel = TRUE    -> parallel draws
 ##   draws = NA,        parallel = TRUE    -> batch (scenarios in parallel)
 ##   draws = <vec>,     parallel = TRUE    -> full scenario x draw grid
+##
+## Every combination is additionally crossed with the replicate indices in the
+## scenario's `num_repeats` cell of ScenarioID.xlsx, and each run's outputs
+## carry a _rep_N suffix.
 ## =============================================================================
 
 
@@ -34,22 +38,47 @@ validate_fpath <- function(fpath) {
 #' @noRd
 load_scenario_table <- function(fpath) {
   validate_fpath(fpath)
-  readxl::read_excel(
+  table <- readxl::read_excel(
     file.path(fpath, "ScenarioID.xlsx"),
     sheet = "ScenarioID",
     na    = c("NA", "N/A", "na")
   )
+  # `table$<name>` is case-sensitive and does no partial matching on a tibble,
+  # so a mistyped header would silently read as NULL. Check the lot up front.
+  check_scenario_columns(table)
+  table
+}
+
+
+# -- internal: expand a scenario's num_repeats cell into replicate indices ----
+#' @keywords internal
+#' @noRd
+scenario_replicates <- function(scenarios, scenario_id, num_repeats = NULL) {
+  spec <- if (!is.null(num_repeats)) {
+    num_repeats
+  } else {
+    scenarios$num_repeats[scenarios$ID == scenario_id]
+  }
+  parse_num_repeats(spec, scenario_id = scenario_id)
 }
 
 
 # ── internal: create the per-scenario juvenile-cap log file ──────────────────
 #' @keywords internal
 #' @noRd
-setup_scenario_log <- function(fpath, scenario_id) {
+# One file per scenario/replicate/draw: parallel workers appending to a shared
+# log corrupt it, and replicates make collisions the norm rather than the
+# exception.
+setup_scenario_log <- function(fpath, scenario_id, rep_index, draw = NA) {
   log_dir <- file.path(fpath, "logs")
   if (!dir.exists(log_dir)) dir.create(log_dir, recursive = TRUE)
   
-  log_file <- file.path(log_dir, paste0("juvenile_cap_log", scenario_id, ".csv"))
+  log_file <- file.path(log_dir, paste0(
+    "juvenile_cap_log", scenario_id,
+    "_rep_", rep_index,
+    if (!is.na(draw)) paste0("_draw_", draw) else "",
+    ".csv"
+  ))
   if (!file.exists(log_file)) {
     header <- paste(
       "timestamp,year_index,site_index,coral_type,settlers_i,juveniles_resulting,",
@@ -66,17 +95,15 @@ setup_scenario_log <- function(fpath, scenario_id) {
 # ── internal: build the InputData list for one scenario (+ optional draw) ─────
 #' @keywords internal
 #' @noRd
-build_scenario_input <- function(scenarios, scenario_id, fpath, log_file,
-                                 draw = NA, cyclone_rep = 1,
-                                 use_cached_ipm = TRUE) {
+# -- internal: build + write one scenario's Interventions<id>.RData -----------
+# Split out of build_scenario_input() so it can be called ONCE per scenario in
+# the master process. Every replicate/draw of a scenario writes to the same
+# path, so doing it inside parallel workers is a race.
+#' @keywords internal
+#' @noRd
+write_scenario_interventions <- function(scenarios, scenario_id, fpath) {
   
   sel <- scenarios$ID == scenario_id
-  if (!any(sel)) {
-    stop("Scenario id ", scenario_id, " not found in ScenarioID.xlsx.",
-         call. = FALSE)
-  }
-  
-  temp_growth_switch <- scenarios$temp_growth[sel]
   demog <- strsplit(as.character(scenarios$Growth_Surv_file[sel]), split = "/")[[1]]
   
   ## --- Coral deployment ---
@@ -139,6 +166,32 @@ build_scenario_input <- function(scenarios, scenario_id, fpath, log_file,
     Interventions,
     file = file.path(fpath, "data", paste0("Interventions", scenario_id, ".RData"))
   )
+  invisible(Interventions)
+}
+
+
+# -- internal: build the InputData list for one scenario/replicate/draw -------
+#' @keywords internal
+#' @noRd
+build_scenario_input <- function(scenarios, scenario_id, fpath, log_file,
+                                 rep_index, draw = NA, cyclone_rep = 1,
+                                 use_cached_ipm = TRUE,
+                                 write_interventions = TRUE) {
+  
+  sel <- scenarios$ID == scenario_id
+  if (!any(sel)) {
+    stop("Scenario id ", scenario_id, " not found in ScenarioID.xlsx.",
+         call. = FALSE)
+  }
+  if (length(rep_index) != 1L || is.na(rep_index)) {
+    stop("`rep_index` must be a single non-NA replicate index.", call. = FALSE)
+  }
+  
+  temp_growth_switch <- scenarios$temp_growth[sel]
+  
+  if (write_interventions) {
+    write_scenario_interventions(scenarios, scenario_id, fpath)
+  }
   
   ## --- Assemble InputData ---
   list(
@@ -148,7 +201,7 @@ build_scenario_input <- function(scenarios, scenario_id, fpath, log_file,
     simulation_name    = scenarios$folder[sel],
     draw               = draw,
     cyclone_rep        = cyclone_rep,
-    rcp                = scenarios$RCP[sel],
+    rep_index          = as.integer(rep_index),
     intervention       = scenarios$Intervention[sel],
     sites              = TRUE,
     year_start         = scenarios$Year_Start[sel],
@@ -187,6 +240,18 @@ build_scenario_input <- function(scenarios, scenario_id, fpath, log_file,
 #' @param draw Integer or \code{NA}. Posterior draw to run. \code{NA} (default)
 #'   uses mean demography.
 #' @param cyclone_rep Integer. Cyclone replicate index (default \code{1}).
+#'   Unrelated to \code{rep_index}: this indexes the cyclone sequence, not the
+#'   disturbance file.
+#' @param rep_index Integer or \code{NULL}. Which replicate of the disturbance
+#'   file to run; drives the \code{_rep_N} suffix on every output file. If
+#'   \code{NULL} (default) it is taken from the scenario's \code{num_repeats}
+#'   cell, which must then name exactly one replicate -- use
+#'   \code{\link{run_cscape_batch}} to run several.
+#' @param write_interventions Logical. Build and write
+#'   \code{Interventions<id>.RData} before running (default \code{TRUE}). Set
+#'   \code{FALSE} when a caller has already written it for this scenario;
+#'   \code{\link{run_cscape_batch}} does so once per scenario in the master
+#'   process, since parallel replicates would otherwise race on the same file.
 #' @param rubble_handle Logical. Passed to \code{\link{cscape_sim}}
 #'   (default \code{FALSE}).
 #' @param export_adria Logical. Export results for ADRIA after the run
@@ -213,14 +278,17 @@ build_scenario_input <- function(scenarios, scenario_id, fpath, log_file,
 #' # One scenario, a specific posterior draw, exporting for ADRIA
 #' run_cscape(18, "C:/path/to/project", draw = 5, export_adria = TRUE)
 #'
+#' # A specific replicate of the disturbance file
+#' run_cscape(18, "C:/path/to/project", rep_index = 3)
+#'
 #' # Inspect the assembled inputs without running the simulation
 #' str(run_cscape(18, "C:/path/to/project", dry_run = TRUE))
 #' }
 run_cscape <- function(scenario_id, fpath,
-                       draw = NA, cyclone_rep = 1,
+                       draw = NA, cyclone_rep = 1, rep_index = NULL,
                        rubble_handle = FALSE, export_adria = FALSE,
                        use_cached_ipm = TRUE, dry_run = FALSE,
-                       scenarios = NULL) {
+                       scenarios = NULL, write_interventions = TRUE) {
   
   if (length(scenario_id) != 1L || is.na(scenario_id)) {
     stop("`scenario_id` must be a single non-NA value.", call. = FALSE)
@@ -234,32 +302,64 @@ run_cscape <- function(scenario_id, fpath,
          paste(sort(unique(scenarios$ID)), collapse = ", "), call. = FALSE)
   }
   
-  message("RUNNING SCENARIO ", scenario_id,
-          if (!is.na(draw)) paste0(" (draw ", draw, ")") else "")
+  if (is.null(rep_index)) {
+    reps <- scenario_replicates(scenarios, scenario_id)
+    if (length(reps) != 1L) {
+      stop(
+        "Scenario ", scenario_id, " has num_repeats = '",
+        scenarios$num_repeats[scenarios$ID == scenario_id],
+        "' (", length(reps), " replicates). run_cscape() runs one simulation ",
+        "-- pass `rep_index`, or use run_cscape_batch() to run them all.",
+        call. = FALSE
+      )
+    }
+    rep_index <- reps
+  }
   
-  log_file   <- setup_scenario_log(fpath, scenario_id)
+  # Validate BEFORE setup_scenario_log(): a vector here would build a
+  # length-n log path and fail inside file.exists() with a confusing message.
+  if (length(rep_index) != 1L || is.na(rep_index)) {
+    stop(
+      "`rep_index` must be a single replicate index, got ",
+      length(rep_index), " value(s): ", paste(rep_index, collapse = ", "),
+      ". run_cscape() runs one simulation -- use run_cscape_batch() to run ",
+      "several replicates.",
+      call. = FALSE
+    )
+  }
+  
+  message("RUNNING SCENARIO ", scenario_id, " (replicate ", rep_index,
+          if (!is.na(draw)) paste0(", draw ", draw) else "", ")")
+  
+  log_file   <- setup_scenario_log(fpath, scenario_id, rep_index, draw)
   input_data <- build_scenario_input(
     scenarios, scenario_id, fpath, log_file,
-    draw = draw, cyclone_rep = cyclone_rep, use_cached_ipm = use_cached_ipm
+    rep_index = rep_index, draw = draw, cyclone_rep = cyclone_rep,
+    use_cached_ipm = use_cached_ipm,
+    write_interventions = write_interventions
   )
   
   if (dry_run) {
     message("Dry run: built InputData for scenario ", scenario_id,
-            " (simulation not executed).")
+            " replicate ", rep_index, " (simulation not executed).")
     return(input_data)
   }
   
   cscape_sim(input_data, rubble_handle = rubble_handle, export_adria = export_adria)
   
-  message("Completed scenario ", scenario_id)
+  message("Completed scenario ", scenario_id, " replicate ", rep_index)
   invisible(input_data)
 }
 
 
 #' Run a batch of C_scape scenarios (optionally in parallel)
 #'
-#' Runs every combination of \code{scenarios} x \code{draws}, sequentially or in
-#' parallel. This single function replaces the four legacy execution scripts:
+#' Runs every combination of \code{scenarios} x \code{draws} x replicates,
+#' sequentially or in parallel. Replicates come from each scenario's
+#' \code{num_repeats} cell in \code{ScenarioID.xlsx} (\code{"1"}, \code{"1,2"},
+#' \code{"1:4"}, \code{"1,3,5"}), so different scenarios may contribute
+#' different numbers of runs. This single function replaces the four legacy
+#' execution scripts:
 #'
 #' \describe{
 #'   \item{single}{\code{draws = NA, parallel = FALSE}}
@@ -278,6 +378,10 @@ run_cscape <- function(scenario_id, fpath,
 #'   (default \code{1}).
 #' @param cyc_seq Optional integer vector mapping each draw to a cyclone
 #'   replicate, indexed by draw. If \code{NULL}, \code{cyclone_rep = 1}.
+#' @param num_repeats Optional override for the \code{num_repeats} column,
+#'   e.g. \code{"1:4"} or \code{c(1, 3)}. Applies to every scenario in the
+#'   call. If \code{NULL} (default) each scenario's own cell is used. Handy for
+#'   a quick single-replicate test run without editing the spreadsheet.
 #' @param rubble_handle,export_adria,use_cached_ipm Passed to
 #'   \code{\link{run_cscape}}.
 #' @param dry_run Logical. If \code{TRUE}, assemble and return the
@@ -285,7 +389,7 @@ run_cscape <- function(scenario_id, fpath,
 #'   simulation (always sequential, ignores \code{parallel}). Default
 #'   \code{FALSE}.
 #'
-#' @return Invisibly, a data frame of the \code{scenario}/\code{draw}
+#' @return Invisibly, a data frame of the \code{scenario}/\code{draw}/\code{rep}
 #'   combinations that were run. When \code{dry_run = TRUE}, a named list of
 #'   the assembled \code{InputData} lists is returned instead.
 #' @export
@@ -303,13 +407,16 @@ run_cscape <- function(scenario_id, fpath,
 #' run_cscape_batch(c(18, 19), "C:/path/to/project",
 #'                  draws = 1:50, parallel = TRUE, n_cores = 8)
 #'
+#' # Override the spreadsheet: run replicates 1-4 for every scenario
+#' run_cscape_batch(c(18, 19), "C:/path/to/project", num_repeats = "1:4")
+#'
 #' # Dry run: inspect inputs for every combination, run nothing
 #' inputs <- run_cscape_batch(c(18, 19), "C:/path/to/project", dry_run = TRUE)
 #' str(inputs, max.level = 1)
 #' }
 run_cscape_batch <- function(scenarios, fpath,
                              draws = NA, parallel = FALSE, n_cores = 1,
-                             cyc_seq = NULL,
+                             cyc_seq = NULL, num_repeats = NULL,
                              rubble_handle = FALSE, export_adria = FALSE,
                              use_cached_ipm = TRUE, dry_run = FALSE) {
   
@@ -331,14 +438,27 @@ run_cscape_batch <- function(scenarios, fpath,
          call. = FALSE)
   }
   
-  grid <- expand.grid(scenario = scenarios, draw = draws,
-                      KEEP.OUT.ATTRS = FALSE)
-  run_one <- function(scn, drw) {
+  ## --- scenario x draw x replicate grid ---
+  ## Built per scenario, because num_repeats may differ between scenarios.
+  grid <- do.call(rbind, lapply(scenarios, function(scn) {
+    reps <- scenario_replicates(table, scn, num_repeats = num_repeats)
+    expand.grid(scenario = scn, draw = draws, rep = reps,
+                KEEP.OUT.ATTRS = FALSE)
+  }))
+  
+  ## --- write each scenario's Interventions file ONCE, in the master ---
+  ## Every replicate/draw of a scenario writes the same path, so leaving this
+  ## inside the workers is a race. (This was already true for parallel draws.)
+  for (scn in scenarios) {
+    write_scenario_interventions(table, scn, fpath)
+  }
+  
+  run_one <- function(scn, drw, rep_i) {
     cr <- if (!is.null(cyc_seq) && !is.na(drw)) cyc_seq[drw] else 1
-    run_cscape(scn, fpath, draw = drw, cyclone_rep = cr,
+    run_cscape(scn, fpath, draw = drw, cyclone_rep = cr, rep_index = rep_i,
                rubble_handle = rubble_handle, export_adria = export_adria,
                use_cached_ipm = use_cached_ipm, dry_run = dry_run,
-               scenarios = table)
+               scenarios = table, write_interventions = FALSE)
   }
   
   ## --- dry run: assemble every InputData, run nothing (always sequential) ---
@@ -346,15 +466,16 @@ run_cscape_batch <- function(scenarios, fpath,
     message("Dry run: assembling inputs for ", nrow(grid),
             " combination(s); no simulations will run.")
     inputs <- lapply(seq_len(nrow(grid)),
-                     function(i) run_one(grid$scenario[i], grid$draw[i]))
+                     function(i) run_one(grid$scenario[i], grid$draw[i],
+                                         grid$rep[i]))
     names(inputs) <- paste0(
-      "scenario", grid$scenario,
+      "scenario", grid$scenario, "_rep", grid$rep,
       ifelse(is.na(grid$draw), "", paste0("_draw", grid$draw))
     )
     return(inputs)
   }
   
-  message("Running ", nrow(grid), " scenario/draw combination(s)",
+  message("Running ", nrow(grid), " scenario/draw/replicate combination(s)",
           if (parallel) paste0(" on ", n_cores, " core(s)") else " sequentially",
           " ...")
   
@@ -369,14 +490,14 @@ run_cscape_batch <- function(scenarios, fpath,
     on.exit(doParallel::stopImplicitCluster(), add = TRUE)
     
     foreach::foreach(i = seq_len(nrow(grid)), .packages = "cscape") %dopar% {
-      run_one(grid$scenario[i], grid$draw[i])
+      run_one(grid$scenario[i], grid$draw[i], grid$rep[i])
     }
   } else {
     for (i in seq_len(nrow(grid))) {
-      run_one(grid$scenario[i], grid$draw[i])
+      run_one(grid$scenario[i], grid$draw[i], grid$rep[i])
     }
   }
   
-  message("All scenario/draw combinations completed.")
+  message("All scenario/draw/replicate combinations completed.")
   invisible(grid)
 }
