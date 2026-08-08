@@ -1,55 +1,55 @@
 ## =============================================================================
 ## dummy_demography.R
 ##
-## Build throwaway demog_inputs_<ft>.rds files so the package can be run
-## end-to-end without the real EcoRRAP-derived demography.
+## Writes fake demog_inputs_<ft>.rds files so the package can be run end to end
+## without the real EcoRRAP demography.
 ##
-## THESE ARE NOT SCIENCE. The regressions are fitted to synthetic colonies with
-## made-up growth and survival. They exist so that run_cscape() has something of
-## the right *shape* to consume — for smoke tests, CI, teaching, and debugging
-## the plumbing. Never use them to draw an ecological conclusion.
+## The rates in here are made up. Use these files to check that the plumbing
+## works — smoke tests, CI, teaching, debugging. Not for anything ecological.
 ##
-## Why real brms fits and not stubs: initialise_ipm_predict() calls
+## They have to be real brms fits rather than stubs because
+## initialise_ipm_predict() calls
 ##   fitted(model, newdata, re_formula = NA, dpar = "sigma", summary = FALSE)
-## on both regressions, so they must be genuine brmsfit objects with a `sigma`
-## distributional parameter and predictors matching the newdata it builds:
+## on both regressions. So we need actual brmsfit objects with a sigma dpar and
+## predictors that match the newdata it builds:
 ##   ln_colonyarea_t, ubed90_median, depth_cont, Cluster
 ## =============================================================================
 
 
 #' Build dummy demography files
 #'
-#' Fits synthetic growth and survival regressions and writes six
-#' `demog_inputs_<coral_type>.rds` files with the structure C~scape expects.
+#' Fits fake growth and survival regressions and writes six
+#' `demog_inputs_<coral_type>.rds` files in the format C~scape expects.
 #'
 #' @section Warning:
-#' The demographic rates are invented. Use these files to check that a run
-#' executes, not to learn anything about corals.
+#' The demographic rates are made up. These files are for checking that a run
+#' completes. Do not read anything into the numbers.
 #'
-#' @param output_dir Character. Directory to write the six files to — normally
+#' @param output_dir Character. Where to write the six files. Normally
 #'   `<fpath>/data`.
 #' @param coral_types Character vector. Default [cscape_coral_types()].
-#' @param regions Character vector. The `Cluster` levels the regressions must be
-#'   able to predict for. Must include the `Region` used in `ScenarioID.xlsx`.
-#' @param n_mesh Integer. Number of IPM meshpoints. The simulation assumes
-#'   **100**; changing it will break the output array layout.
-#' @param diam_range Numeric `c(min, max)`. Colony diameter bounds in cm.
-#' @param n_colonies Integer. Synthetic colonies to fit the regressions to.
-#' @param chains,iter Passed to [brms::brm()]. Kept small deliberately — these
-#'   fits only need to exist, not to converge beautifully.
-#' @param share_fits Logical. If `TRUE` (default) one growth and one survival
-#'   model are fitted and reused across all six coral types, which is far
-#'   faster. If `FALSE`, each type gets its own fit.
+#' @param regions Character vector. The `Cluster` levels the regressions need to
+#'   predict for. Must include whatever `Region` is set in `ScenarioID.xlsx`,
+#'   otherwise prediction fails at run time.
+#' @param n_mesh Integer. Number of IPM meshpoints. The simulation assumes 100.
+#'   Anything else breaks the output array layout.
+#' @param diam_range Numeric `c(min, max)`. Colony diameter bounds, cm.
+#' @param n_colonies Integer. How many fake colonies to fit the regressions to.
+#' @param chains,iter Passed to [brms::brm()]. Small on purpose. These fits only
+#'   need to exist and predict; convergence does not matter here.
+#' @param share_fits Logical. `TRUE` (default) fits one growth and one survival
+#'   model and reuses them for all six coral types, which is much quicker.
+#'   `FALSE` fits each type separately.
 #' @param seed Integer. Random seed.
 #'
-#' @return Character vector of the file paths written, invisibly.
+#' @return Character vector of the paths written, invisibly.
 #'
-#' @importFrom stats rnorm rbinom plogis dnorm setNames
+#' @importFrom stats rnorm rbinom runif plogis dnorm
 #' @export
 #'
 #' @examples
 #' \dontrun{
-#' # Takes a few minutes the first time — brms compiles Stan code.
+#' # Slow the first time — brms compiles Stan code.
 #' build_dummy_demography(file.path(fpath, "data"))
 #' }
 build_dummy_demography <- function(output_dir,
@@ -79,11 +79,11 @@ build_dummy_demography <- function(output_dir,
   if (!dir.exists(output_dir)) dir.create(output_dir, recursive = TRUE)
   
   message(
-    "Building DUMMY demography files. The demographic rates are invented; ",
-    "these are for testing the machinery only."
+    "Building DUMMY demography files. The rates are made up; these are for ",
+    "testing the machinery only."
   )
   
-  # --- the size grid ---------------------------------------------------------
+  # size grid
   L_diam <- diam_range[1]
   U_diam <- diam_range[2]
   log_area_L <- log(to_area(L_diam))
@@ -93,9 +93,9 @@ build_dummy_demography <- function(output_dir,
   meshpoints_diam     <- to_diameter_log(meshpoints_log_area)
   h_mesh              <- meshpoints_log_area[2] - meshpoints_log_area[1]
   
-  # --- synthetic colonies ----------------------------------------------------
-  # Growth: shrinking increments with size (bigger colonies grow proportionally
-  # less), noisy. Survival: increases with size, decreases with exposure.
+  # Fake colonies to fit against. Growth increment shrinks as colonies get
+  # bigger; survival rises with size and falls with exposure. Both are guesses,
+  # they just need to give the regressions something with a gradient in it.
   make_colonies <- function(n) {
     d <- data.frame(
       ln_colonyarea_t = stats::runif(n, log_area_L, log_area_U),
@@ -109,13 +109,13 @@ build_dummy_demography <- function(output_dir,
     d$diameter_t <- to_diameter_log(d$ln_colonyarea_t)
     d$ID <- paste0("c_", seq_len(n))
     
-    # next-year log area
+    # log area a year later
     d$ln_colonyarea_t1 <- with(d,
                                ln_colonyarea_t + 0.45 * (log_area_U - ln_colonyarea_t) / 4 -
                                  0.4 * ubed90_median + stats::rnorm(n, 0, 0.35)
     )
     
-    # survival probability
+    # survival on the logit scale
     eta <- with(d, -0.5 + 0.55 * (ln_colonyarea_t - log_area_L) -
                   1.2 * ubed90_median + 0.02 * depth_cont)
     d$survived <- stats::rbinom(n, 1, stats::plogis(eta))
@@ -141,9 +141,9 @@ build_dummy_demography <- function(output_dir,
   shared <- if (share_fits) fit_pair("shared across all coral types") else NULL
   n_draws <- chains * (iter / 2)
   
-  # --- per-type scalars ------------------------------------------------------
-  # Plausible orderings, not measurements: tabular acroporids are fragile and
-  # bleaching-prone, massives are tough, the brooder settles readily.
+  # Per-type constants. Rough orderings, not measurements: tabular acroporids
+  # bleach easily and get eaten, massives hold up better, the brooder settles
+  # more readily.
   suscept <- data.frame(
     ft               = cscape_coral_types(),
     bleaching        = c(1.00, 0.90, 0.75, 0.45, 0.35, 0.60),
@@ -154,14 +154,13 @@ build_dummy_demography <- function(output_dir,
     stringsAsFactors = FALSE
   )
   
-  # --- coral cover at time of data collection --------------------------------
+  # coral cover at time of data collection
   ccc <- expand.grid(
     Cluster            = regions,
     `Functional.Group` = "Hard.Coral",
     stringsAsFactors   = FALSE
   )
   ccc$percent_cover_mean <- 25
-  names(ccc)[names(ccc) == "Functional.Group"] <- "Functional.Group"
   
   written <- character()
   
@@ -170,13 +169,13 @@ build_dummy_demography <- function(output_dir,
     
     row <- suscept[suscept$ft == ft, ]
     if (nrow(row) == 0) {
-      row <- suscept[1, ]  # unknown type: fall back to the first profile
+      row <- suscept[1, ]  # unknown type, use the first profile
     }
     
-    # Eggs per size class, per posterior draw. Zero below a maturity threshold,
-    # rising with area thereafter. Rows = draws, columns = meshpoints — this is
-    # the orientation initialise_ipm_predict() expects (it takes column
-    # medians, or fecundity_eggs[draw, ]).
+    # Eggs per size class per posterior draw. Zero below the maturity
+    # threshold, then scales with area. Rows are draws and columns are
+    # meshpoints, which is what initialise_ipm_predict() expects — it takes
+    # column medians, or fecundity_eggs[draw, ].
     mature <- meshpoints_diam > 15
     base_eggs <- ifelse(mature, exp(meshpoints_log_area) * 2, 0)
     fecundity_eggs <- matrix(
@@ -184,7 +183,7 @@ build_dummy_demography <- function(output_dir,
     ) * stats::rnorm(n_draws * n_mesh, mean = 1, sd = 0.05)
     fecundity_eggs[fecundity_eggs < 0] <- 0
     
-    # Initial size distribution: most colonies small.
+    # initial size distribution, weighted towards small colonies
     init_size <- stats::dnorm(meshpoints_diam, mean = 10, sd = 12)
     init_size <- init_size / sum(init_size)
     
@@ -206,7 +205,7 @@ build_dummy_demography <- function(output_dir,
       settle_prob         = row$settle_prob,
       ext_larv_surv_sett  = 1e-06,
       cont_prob           = 0.1,
-      Distri_Setter_Cont  = c(2, 1),   # mean, sd of settler diameter (cm)
+      Distri_Setter_Cont  = c(2, 1),   # settler diameter: mean, sd (cm)
       coral_cover_cluster = ccc,
       bleaching_suscept   = row$bleaching,
       cots_suscept        = row$cots,
@@ -224,7 +223,7 @@ build_dummy_demography <- function(output_dir,
   
   message(
     "\nDone. ", length(written), " dummy demography files in ", output_dir,
-    "\nReminder: invented rates. Testing only."
+    "\nRates are made up. Testing only."
   )
   invisible(written)
 }
