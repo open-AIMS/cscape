@@ -11,6 +11,7 @@ run_cscape_batch(
   parallel = FALSE,
   n_cores = 1,
   cyc_seq = NULL,
+  num_repeats = NULL,
   rubble_handle = FALSE,
   export_adria = FALSE,
   use_cached_ipm = TRUE,
@@ -34,6 +35,11 @@ Requires the \pkg{foreach} and \pkg{doParallel} packages.}
 \item{cyc_seq}{Optional integer vector mapping each draw to a cyclone
 replicate, indexed by draw. If \code{NULL}, \code{cyclone_rep = 1}.}
 
+\item{num_repeats}{Optional override for the \code{num_repeats} column,
+e.g. \code{"1:4"} or \code{c(1, 3)}. Applies to every scenario in the
+call. If \code{NULL} (default) each scenario's own cell is used. Handy for
+a quick single-replicate test run without editing the spreadsheet.}
+
 \item{rubble_handle, export_adria, use_cached_ipm}{Passed to
 \code{\link{run_cscape}}.}
 
@@ -43,13 +49,17 @@ simulation (always sequential, ignores \code{parallel}). Default
 \code{FALSE}.}
 }
 \value{
-Invisibly, a data frame of the \code{scenario}/\code{draw}
+Invisibly, a data frame of the \code{scenario}/\code{draw}/\code{rep}
 combinations that were run. When \code{dry_run = TRUE}, a named list of
 the assembled \code{InputData} lists is returned instead.
 }
 \description{
-Runs every combination of \code{scenarios} x \code{draws}, sequentially or in
-parallel. This single function replaces the four legacy execution scripts:
+Runs every combination of \code{scenarios} x \code{draws} x replicates,
+sequentially or in parallel. Replicates come from each scenario's
+\code{num_repeats} cell in \code{ScenarioID.xlsx} (\code{"1"}, \code{"1,2"},
+\code{"1:4"}, \code{"1,3,5"}), so different scenarios may contribute
+different numbers of runs. This single function replaces the four legacy
+execution scripts:
 }
 \details{
 \describe{
@@ -71,6 +81,9 @@ run_cscape_batch(18, "C:/path/to/project",
 # Full scenario x draw grid in parallel
 run_cscape_batch(c(18, 19), "C:/path/to/project",
                  draws = 1:50, parallel = TRUE, n_cores = 8)
+
+# Override the spreadsheet: run replicates 1-4 for every scenario
+run_cscape_batch(c(18, 19), "C:/path/to/project", num_repeats = "1:4")
 
 # Dry run: inspect inputs for every combination, run nothing
 inputs <- run_cscape_batch(c(18, 19), "C:/path/to/project", dry_run = TRUE)
