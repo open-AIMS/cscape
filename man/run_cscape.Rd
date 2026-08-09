@@ -9,11 +9,13 @@ run_cscape(
   fpath,
   draw = NA,
   cyclone_rep = 1,
+  rep_index = NULL,
   rubble_handle = FALSE,
   export_adria = FALSE,
   use_cached_ipm = TRUE,
   dry_run = FALSE,
-  scenarios = NULL
+  scenarios = NULL,
+  write_interventions = TRUE
 )
 }
 \arguments{
@@ -26,7 +28,15 @@ run_cscape(
 \item{draw}{Integer or \code{NA}. Posterior draw to run. \code{NA} (default)
 uses mean demography.}
 
-\item{cyclone_rep}{Integer. Cyclone replicate index (default \code{1}).}
+\item{cyclone_rep}{Integer. Cyclone replicate index (default \code{1}).
+Unrelated to \code{rep_index}: this indexes the cyclone sequence, not the
+disturbance file.}
+
+\item{rep_index}{Integer or \code{NULL}. Which replicate of the disturbance
+file to run; drives the \code{_rep_N} suffix on every output file. If
+\code{NULL} (default) it is taken from the scenario's \code{num_repeats}
+cell, which must then name exactly one replicate -- use
+\code{\link{run_cscape_batch}} to run several.}
 
 \item{rubble_handle}{Logical. Passed to \code{\link{cscape_sim}}
 (default \code{FALSE}).}
@@ -45,6 +55,12 @@ Useful for inspecting inputs before a long run. Default \code{FALSE}.}
 \item{scenarios}{Optional data frame. A pre-loaded scenario table; if
 \code{NULL} (default) it is read from \code{fpath}. Used internally by
 \code{\link{run_cscape_batch}} to avoid re-reading the spreadsheet.}
+
+\item{write_interventions}{Logical. Build and write
+\code{Interventions<id>.RData} before running (default \code{TRUE}). Set
+\code{FALSE} when a caller has already written it for this scenario;
+\code{\link{run_cscape_batch}} does so once per scenario in the master
+process, since parallel replicates would otherwise race on the same file.}
 }
 \value{
 Invisibly, the \code{InputData} list used for the run. When
@@ -62,6 +78,9 @@ run_cscape(scenario_id = 18, fpath = "C:/path/to/project")
 
 # One scenario, a specific posterior draw, exporting for ADRIA
 run_cscape(18, "C:/path/to/project", draw = 5, export_adria = TRUE)
+
+# A specific replicate of the disturbance file
+run_cscape(18, "C:/path/to/project", rep_index = 3)
 
 # Inspect the assembled inputs without running the simulation
 str(run_cscape(18, "C:/path/to/project", dry_run = TRUE))

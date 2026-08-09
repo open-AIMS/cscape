@@ -18,46 +18,47 @@ build_dummy_demography(
 )
 }
 \arguments{
-\item{output_dir}{Character. Directory to write the six files to — normally
+\item{output_dir}{Character. Where to write the six files. Normally
 \verb{<fpath>/data}.}
 
 \item{coral_types}{Character vector. Default \code{\link[=cscape_coral_types]{cscape_coral_types()}}.}
 
-\item{regions}{Character vector. The \code{Cluster} levels the regressions must be
-able to predict for. Must include the \code{Region} used in \code{ScenarioID.xlsx}.}
+\item{regions}{Character vector. The \code{Cluster} levels the regressions need to
+predict for. Must include whatever \code{Region} is set in \code{ScenarioID.xlsx},
+otherwise prediction fails at run time.}
 
-\item{n_mesh}{Integer. Number of IPM meshpoints. The simulation assumes
-\strong{100}; changing it will break the output array layout.}
+\item{n_mesh}{Integer. Number of IPM meshpoints. The simulation assumes 100.
+Anything else breaks the output array layout.}
 
-\item{diam_range}{Numeric \code{c(min, max)}. Colony diameter bounds in cm.}
+\item{diam_range}{Numeric \code{c(min, max)}. Colony diameter bounds, cm.}
 
-\item{n_colonies}{Integer. Synthetic colonies to fit the regressions to.}
+\item{n_colonies}{Integer. How many fake colonies to fit the regressions to.}
 
-\item{chains, iter}{Passed to \code{\link[brms:brm]{brms::brm()}}. Kept small deliberately — these
-fits only need to exist, not to converge beautifully.}
+\item{chains, iter}{Passed to \code{\link[brms:brm]{brms::brm()}}. Small on purpose. These fits only
+need to exist and predict; convergence does not matter here.}
 
-\item{share_fits}{Logical. If \code{TRUE} (default) one growth and one survival
-model are fitted and reused across all six coral types, which is far
-faster. If \code{FALSE}, each type gets its own fit.}
+\item{share_fits}{Logical. \code{TRUE} (default) fits one growth and one survival
+model and reuses them for all six coral types, which is much quicker.
+\code{FALSE} fits each type separately.}
 
 \item{seed}{Integer. Random seed.}
 }
 \value{
-Character vector of the file paths written, invisibly.
+Character vector of the paths written, invisibly.
 }
 \description{
-Fits synthetic growth and survival regressions and writes six
-\verb{demog_inputs_<coral_type>.rds} files with the structure C~scape expects.
+Fits fake growth and survival regressions and writes six
+\verb{demog_inputs_<coral_type>.rds} files in the format C~scape expects.
 }
 \section{Warning}{
 
-The demographic rates are invented. Use these files to check that a run
-executes, not to learn anything about corals.
+The demographic rates are made up. These files are for checking that a run
+completes. Do not read anything into the numbers.
 }
 
 \examples{
 \dontrun{
-# Takes a few minutes the first time — brms compiles Stan code.
+# Slow the first time — brms compiles Stan code.
 build_dummy_demography(file.path(fpath, "data"))
 }
 }
