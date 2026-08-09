@@ -11,8 +11,11 @@
 ## Every combination is additionally crossed with the replicate indices in the
 ## scenario's `num_repeats` cell of ScenarioID.xlsx, and each run's outputs
 ## carry a _rep_N suffix.
+##
+## When `return_object = TRUE`, run_cscape() and run_cscape_batch() return
+## cscape_output S3 object(s) suitable for autoplot(); default FALSE preserves
+## existing invisible return values.
 ## =============================================================================
-
 
 # ── internal: validate a project directory ───────────────────────────────────
 #' @keywords internal
@@ -31,7 +34,6 @@ validate_fpath <- function(fpath) {
   invisible(TRUE)
 }
 
-
 # ── internal: read the scenario definition table ─────────────────────────────
 #' @keywords internal
 #' @importFrom readxl read_excel
@@ -49,7 +51,6 @@ load_scenario_table <- function(fpath) {
   table
 }
 
-
 # -- internal: expand a scenario's num_repeats cell into replicate indices ----
 #' @keywords internal
 #' @noRd
@@ -61,7 +62,6 @@ scenario_replicates <- function(scenarios, scenario_id, num_repeats = NULL) {
   }
   parse_num_repeats(spec, scenario_id = scenario_id)
 }
-
 
 # ── internal: create the per-scenario juvenile-cap log file ──────────────────
 #' @keywords internal
@@ -91,10 +91,6 @@ setup_scenario_log <- function(fpath, scenario_id, rep_index, draw = NA) {
   log_file
 }
 
-
-# ── internal: build the InputData list for one scenario (+ optional draw) ─────
-#' @keywords internal
-#' @noRd
 # -- internal: build + write one scenario's Interventions<id>.RData -----------
 # Split out of build_scenario_input() so it can be called ONCE per scenario in
 # the master process. Every replicate/draw of a scenario writes to the same
@@ -169,7 +165,6 @@ write_scenario_interventions <- function(scenarios, scenario_id, fpath) {
   invisible(Interventions)
 }
 
-
 # -- internal: build the InputData list for one scenario/replicate/draw -------
 #' @keywords internal
 #' @noRd
@@ -226,7 +221,6 @@ build_scenario_input <- function(scenarios, scenario_id, fpath, log_file,
   )
 }
 
-
 #' Run a single C_scape scenario
 #'
 #' Reads the scenario definition from \code{ScenarioID.xlsx}, assembles the
@@ -262,12 +256,19 @@ build_scenario_input <- function(scenarios, scenario_id, fpath, log_file,
 #'   \code{InputData} list (running intervention setup and writing the
 #'   per-scenario \code{Interventions} file) but do not run the simulation.
 #'   Useful for inspecting inputs before a long run. Default \code{FALSE}.
+#' @param return_object Logical. If \code{TRUE}, return a
+#'   \code{\link{cscape_output}} object suitable for
+#'   \code{\link{autoplot.cscape_output}} instead of the invisible
+#'   \code{InputData} list. Ignored when \code{dry_run = TRUE}. Default
+#'   \code{FALSE} preserves current behaviour.
 #' @param scenarios Optional data frame. A pre-loaded scenario table; if
 #'   \code{NULL} (default) it is read from \code{fpath}. Used internally by
 #'   \code{\link{run_cscape_batch}} to avoid re-reading the spreadsheet.
 #'
-#' @return Invisibly, the \code{InputData} list used for the run. When
-#'   \code{dry_run = TRUE} the list is returned visibly.
+#' @return When \code{return_object = FALSE} (default), invisibly the
+#'   \code{InputData} list used for the run; when \code{dry_run = TRUE},
+#'   the same list is returned visibly. When \code{return_object = TRUE},
+#'   a \code{\link{cscape_output}} object.
 #' @export
 #'
 #' @examples
@@ -281,6 +282,10 @@ build_scenario_input <- function(scenarios, scenario_id, fpath, log_file,
 #' # A specific replicate of the disturbance file
 #' run_cscape(18, "C:/path/to/project", rep_index = 3)
 #'
+#' # Get a plottable object back
+#' obj <- run_cscape(18, "C:/path/to/project", return_object = TRUE)
+#' autoplot(obj)
+#'
 #' # Inspect the assembled inputs without running the simulation
 #' str(run_cscape(18, "C:/path/to/project", dry_run = TRUE))
 #' }
@@ -288,6 +293,7 @@ run_cscape <- function(scenario_id, fpath,
                        draw = NA, cyclone_rep = 1, rep_index = NULL,
                        rubble_handle = FALSE, export_adria = FALSE,
                        use_cached_ipm = TRUE, dry_run = FALSE,
+                       return_object = FALSE,
                        scenarios = NULL, write_interventions = TRUE) {
   
   if (length(scenario_id) != 1L || is.na(scenario_id)) {
@@ -348,9 +354,22 @@ run_cscape <- function(scenario_id, fpath,
   cscape_sim(input_data, rubble_handle = rubble_handle, export_adria = export_adria)
   
   message("Completed scenario ", scenario_id, " replicate ", rep_index)
+  
+  if (return_object) {
+    ## Reconstruct the classed object from the file cscape_sim() just wrote,
+    ## rather than teaching cscape_sim() itself to return anything -- keeps
+    ## that side-effecting function unchanged.
+    obj <- load_cscape_output(
+      scenario_id = scenario_id, fpath = fpath,
+      rep_index   = rep_index,   draw  = draw,
+      scenarios   = scenarios,
+      input_data  = input_data
+    )
+    return(obj)
+  }
+  
   invisible(input_data)
 }
-
 
 #' Run a batch of C_scape scenarios (optionally in parallel)
 #'
@@ -388,10 +407,18 @@ run_cscape <- function(scenario_id, fpath,
 #'   \code{InputData} list for every combination without running any
 #'   simulation (always sequential, ignores \code{parallel}). Default
 #'   \code{FALSE}.
+#' @param return_object Logical. If \code{TRUE}, return a named list of
+#'   \code{\link{cscape_output}} objects (one per combination) instead of the
+#'   invisible grid data frame. Sequential runs collect them in order;
+#'   parallel runs collect the workers' return values. Ignored when
+#'   \code{dry_run = TRUE}. Default \code{FALSE} preserves current behaviour.
 #'
-#' @return Invisibly, a data frame of the \code{scenario}/\code{draw}/\code{rep}
-#'   combinations that were run. When \code{dry_run = TRUE}, a named list of
-#'   the assembled \code{InputData} lists is returned instead.
+#' @return By default (\code{return_object = FALSE}), invisibly a data frame of
+#'   the \code{scenario}/\code{draw}/\code{rep} combinations that were run.
+#'   When \code{dry_run = TRUE}, a named list of the assembled
+#'   \code{InputData} lists. When \code{return_object = TRUE}, a named list of
+#'   \code{\link{cscape_output}} objects (names are
+#'   \code{scenario<id>_rep<r>[_draw<d>]}).
 #' @export
 #'
 #' @examples
@@ -410,6 +437,11 @@ run_cscape <- function(scenario_id, fpath,
 #' # Override the spreadsheet: run replicates 1-4 for every scenario
 #' run_cscape_batch(c(18, 19), "C:/path/to/project", num_repeats = "1:4")
 #'
+#' # Return plottable objects
+#' results <- run_cscape_batch(c(18, 19), "C:/path/to/project",
+#'                              return_object = TRUE)
+#' autoplot(results$scenario18_rep1)
+#'
 #' # Dry run: inspect inputs for every combination, run nothing
 #' inputs <- run_cscape_batch(c(18, 19), "C:/path/to/project", dry_run = TRUE)
 #' str(inputs, max.level = 1)
@@ -418,7 +450,8 @@ run_cscape_batch <- function(scenarios, fpath,
                              draws = NA, parallel = FALSE, n_cores = 1,
                              cyc_seq = NULL, num_repeats = NULL,
                              rubble_handle = FALSE, export_adria = FALSE,
-                             use_cached_ipm = TRUE, dry_run = FALSE) {
+                             use_cached_ipm = TRUE, dry_run = FALSE,
+                             return_object = FALSE) {
   
   ## --- validate up front ---
   if (!length(scenarios) || anyNA(scenarios)) {
@@ -458,6 +491,7 @@ run_cscape_batch <- function(scenarios, fpath,
     run_cscape(scn, fpath, draw = drw, cyclone_rep = cr, rep_index = rep_i,
                rubble_handle = rubble_handle, export_adria = export_adria,
                use_cached_ipm = use_cached_ipm, dry_run = dry_run,
+               return_object = return_object,
                scenarios = table, write_interventions = FALSE)
   }
   
@@ -479,7 +513,7 @@ run_cscape_batch <- function(scenarios, fpath,
           if (parallel) paste0(" on ", n_cores, " core(s)") else " sequentially",
           " ...")
   
-  if (parallel) {
+  results <- if (parallel) {
     if (!requireNamespace("foreach", quietly = TRUE) ||
         !requireNamespace("doParallel", quietly = TRUE)) {
       stop("`parallel = TRUE` requires the 'foreach' and 'doParallel' ",
@@ -493,11 +527,19 @@ run_cscape_batch <- function(scenarios, fpath,
       run_one(grid$scenario[i], grid$draw[i], grid$rep[i])
     }
   } else {
-    for (i in seq_len(nrow(grid))) {
-      run_one(grid$scenario[i], grid$draw[i], grid$rep[i])
-    }
+    lapply(seq_len(nrow(grid)),
+           function(i) run_one(grid$scenario[i], grid$draw[i], grid$rep[i]))
   }
   
   message("All scenario/draw/replicate combinations completed.")
+  
+  if (return_object) {
+    names(results) <- paste0(
+      "scenario", grid$scenario, "_rep", grid$rep,
+      ifelse(is.na(grid$draw), "", paste0("_draw", grid$draw))
+    )
+    return(results)
+  }
+  
   invisible(grid)
 }

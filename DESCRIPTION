@@ -33,6 +33,7 @@ Imports:
     doParallel,
     dplyr,
     foreach,
+    ggplot2,
     magrittr,
     matrixStats,
     readxl,
@@ -40,7 +41,6 @@ Imports:
     tictoc,
     writexl
 Suggests:
-    JuliaCall,
     knitr,
     rmarkdown,
     testthat (>= 3.0.0),
