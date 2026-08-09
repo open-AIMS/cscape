@@ -33,31 +33,38 @@ research and scenario testing for reef resilience and restoration under climate 
 ## Key features
 
 **Size-structured coral demography**
+
 - 100 continuous size classes plus discrete early life stages (eggs, larvae, settlers)
 - Growth, survival and fecundity from Bayesian regressions (`brms`) fitted to field data
 - Density-dependent juvenile settlement cap based on available space
 
 **Disturbance modules**
+
 - **Heat stress** — DHW-driven bleaching mortality, resolved by thermal tolerance class and site depth
 - **Cyclones** — cyclone category- and depth-dependent mortality by coral functional type
 - **COTS** — predation as a function of coral cover, size structure and coral type
 
 **Interventions**
+
 - Coral deployment (with size distribution and thermal enhancement)
 - Fogging / cooling-and-shading (proportional reduction of bleaching mortality)
 - Intervened and non-intervened portions of each site tracked separately
 
 **Connectivity and adaptation**
+
 - Site-to-site larval dispersal matrices, per coral functional type
 - Larval thermal tolerance inherited from the parental population, with configurable
   heritability and plasticity
 
-**Execution**
+**Execution and visualisation**
+
 - One function call per scenario (`run_cscape()`), or full scenario × posterior-draw ×
   replicate grids in parallel (`run_cscape_batch()`)
 - A scenario can iterate over several stochastic replicates of the disturbance file in a
   single call — see [Disturbance replicates](#disturbance-replicates-num_repeats)
 - Year-by-year stepping for interactive experiments
+- Built-in `autoplot()` method producing eight plot types, including intervention-vs-
+  counterfactual comparisons — see [Visualisation with autoplot()](#visualisation-with-autoplot)
 
 ---
 
@@ -68,7 +75,6 @@ C~scape is an R package.
 ```r
 # install.packages("remotes")
 remotes::install_github("open-AIMS/c-scape")
-
 library(cscape)
 ```
 
@@ -76,8 +82,9 @@ The repository is `c-scape`; the installed package is `cscape`.
 
 - **Requires R >= 4.4.**
 - Dependencies install automatically. The heavyweight ones are `brms` (demographic
-  regressions), `readxl` (scenario table), `abind`, `matrixStats`, `data.table` and
-  `dplyr`. Parallel runs additionally need `foreach` and `doParallel`.
+  regressions), `readxl` (scenario table), `ggplot2` (visualisation), `abind`,
+  `matrixStats`, `data.table` and `dplyr`. Parallel runs additionally need `foreach` and
+  `doParallel`.
 
 Documentation: <https://open-aims.github.io/c-scape/> · Bugs:
 <https://github.com/open-AIMS/c-scape/issues>
@@ -100,7 +107,6 @@ library(cscape)
 # dummy_demography = TRUE fits throwaway growth/survival regressions so the
 # project runs with no external data at all. The rates are INVENTED — this is
 # for checking that the machinery works, not for doing science.
-
 fpath <- create_example_project(
   path             = "D:/model_runs/00_ToyReef",   # a real folder, not tempdir()
   scenario         = "simple_4sites",              # or "simple_3sites", "complex_9sites"
@@ -130,19 +136,22 @@ str(inputs, max.level = 1)
 run_cscape(1010001, fpath)
 
 ## 4. Look at the results ----------------------------------------------------
+# Load as a cscape_output object and plot with autoplot()
+library(ggplot2)
+obj <- load_cscape_output(scenario_id = 1010001, rep_index = 1, fpath = fpath)
+autoplot(obj)                             # cover trajectory over time
+autoplot(obj, type = "size_structure")    # colony size distribution
+autoplot(obj, type = "lambda")            # population growth rate
+
+# Or work with the raw array directly
 out <- readRDS(file.path(fpath, "model_outputs",
                          "Array_scenario_1010001_rep_1_draw_NA.rds"))
 dim(out)   # [year, site, intervened, ft, thermal class, value]
-
-# Total coral cover through time (value index 1; drop the initial-conditions slot)
-plot(apply(out[-1, , , , , 1], 1, sum), type = "l",
-     xlab = "Year", ylab = "Total coral cover")
 
 ## 5. Run several disturbance replicates -------------------------------------
 # The num_repeats column of ScenarioID.xlsx says which stochastic replicate(s)
 # of the disturbance file a scenario uses: 1 | 1,2 | 1:4 | 1,3,5
 # Set it to 1,3,5 for this scenario, then:
-
 run_cscape_batch(1010001, fpath)
 #> Running 3 scenario/draw/replicate combination(s) sequentially ...
 #> RUNNING SCENARIO 1010001 (replicate 1)
@@ -295,7 +304,6 @@ counts (`rubble_raw`, `sand_raw`, `rock_raw`, `coral_algae_raw`, `na_pixel_raw`,
 - Dimnames **must** match: site names → spatial file; coral groups → demography files.
 
 Coral functional groups, in order:
-
 `acro_table`, `acro_corym`, `corym_non_acro`, `small_massive`, `large_massive`, `brooder`
 
 A worked example:
@@ -313,6 +321,7 @@ diag(P) <- 0                                  # remove local retention
 
 larvae_per_m2 <- c(100, 100, 100)
 reef_areas    <- c(10000, 30000, 50000)       # m² of coral habitat
+
 larvae_received <- P %*% (reef_areas * larvae_per_m2)
 ```
 
@@ -433,7 +442,7 @@ rather than silently reading as `NA` and surfacing much later.
 | `date` | Date the run was performed | |
 | `In date` | `Yes` if current, `No` if superseded by a later run | `Yes` |
 | `Intervention` | Whether intervention modules are active (`Yes`/`No`) | `No` |
-| `counterfactual` | Matching counterfactual run, if any (post-processing only) | blank |
+| `counterfactual` | Scenario ID of the matching counterfactual run. Auto-loaded by `autoplot()` comparison plots — see [Visualisation with autoplot()](#visualisation-with-autoplot). | blank |
 
 ### Simulation configuration
 
@@ -475,7 +484,7 @@ rather than silently reading as `NA` and surfacing much later.
 
 | Field | Description |
 |-------|-------------|
-| `Reef_siteids` | Sites receiving coral deployment, `/`-separated (`Briggs_BR_SS_1/Briggs_BR_S_1`) |
+| `Reef_siteids` | Sites receiving coral deployment, `/`-separated (`Briggs_BR_SS_1/Briggs_BR_S_1`). Also used by the `autoplot(type = "deployment_vs_non")` comparison plot. |
 | `Deployment area` | Spatial extent (m²) that deployed corals are placed into |
 | `TotalCorals` | Total corals deployed across all functional types (assumed 1 year old at transplant) |
 | `species` | Functional types deployed, as integers, `_`-separated (`1_2_3_4_5`) |
@@ -617,7 +626,9 @@ run_cscape(
   rubble_handle  = FALSE,
   export_adria   = FALSE,   # also write an ADRIA-format export
   use_cached_ipm = TRUE,    # reuse cached IPM predictions where available
-  dry_run        = FALSE    # TRUE = assemble and return InputData, run nothing
+  dry_run        = FALSE,   # TRUE = assemble and return InputData, run nothing
+  return_object  = FALSE    # TRUE = return a cscape_output for autoplot() instead
+                            # of the invisible InputData list
 )
 ```
 
@@ -631,6 +642,15 @@ run_cscape(11041201, fpath, rep_index = 3)
 
 `dry_run = TRUE` is the fastest way to check that a scenario row, its file paths and its
 intervention setup are all valid before committing to a long run.
+
+`return_object = TRUE` returns a `cscape_output` S3 object plottable via `autoplot()` —
+handy when you plan to visualise the results in the same session. See
+[Visualisation with autoplot()](#visualisation-with-autoplot).
+
+```r
+obj <- run_cscape(11041201, fpath, rep_index = 1, return_object = TRUE)
+autoplot(obj)
+```
 
 ### Batches, draws and replicates
 
@@ -659,6 +679,10 @@ run_cscape_batch(c(11041201, 11041202), fpath,
 # Override the spreadsheet: run replicates 1-4 for every scenario in the call
 run_cscape_batch(11041201, fpath, num_repeats = "1:4")
 
+# Return plottable objects for post-run inspection
+results <- run_cscape_batch(c(11041201, 11041202), fpath, return_object = TRUE)
+autoplot(results$scenario11041201_rep1)
+
 # Inspect the inputs for every combination without running anything
 inputs <- run_cscape_batch(c(11041201, 11041202), fpath, dry_run = TRUE)
 ```
@@ -682,7 +706,6 @@ For interactive experiments (e.g. changing carrying capacity mid-run):
 
 ```r
 input_data <- run_cscape(11041201, fpath, rep_index = 1, dry_run = TRUE)
-
 main_envir <- initialise_simulation(input_data, rubble_handle = FALSE)
 
 for (year in 2008:2012) run_single_year(year, main_envir)
@@ -708,6 +731,7 @@ Array_scenario_<ID>_rep_<REPLICATE>_draw_<DRAW>.rds
 ```
 
 The `_rep_` segment is what keeps replicates of one scenario from overwriting each other.
+
 Juvenile-cap logs in `<fpath>/logs/` follow the same convention
 (`juvenile_cap_log<ID>_rep_<N>_draw_<D>.csv`), one file per combination, so parallel
 workers never share a file handle.
@@ -757,6 +781,112 @@ When plotting, either drop index 1 or label it "initial conditions".
 ---
 
 ## Working with results
+
+### Visualisation with `autoplot()`
+
+C~scape provides an S3 `autoplot()` method that produces `ggplot2` visualisations of a run's
+results directly. Load a saved run into a `cscape_output` object, or ask `run_cscape()` for
+one — then plot.
+
+```r
+library(cscape)
+library(ggplot2)
+
+# Load a saved run
+obj <- load_cscape_output(
+  scenario_id = 11041201,
+  rep_index   = 1,
+  fpath       = fpath
+)
+
+# Or return the object directly from run_cscape() / run_cscape_batch()
+obj <- run_cscape(11041201, fpath, rep_index = 1, return_object = TRUE)
+```
+
+`autoplot()` exposes eight plot types via the `type =` argument.
+
+**Single-scenario plots** — defaults show all functional types faceted and all sites
+overlaid. Narrow with `ft = <n>` or `site_index = <n>`.
+
+```r
+autoplot(obj)                                # cover trajectory over time (default)
+autoplot(obj, type = "size_structure")       # colony size distribution at final year
+autoplot(obj, type = "lambda")               # population growth rate over time
+
+autoplot(obj, ft = 3)                        # just corym_non_acro
+autoplot(obj, site_index = c(2, 5, 7))       # subset of sites
+autoplot(obj, type = "size_structure",       # size distribution at a specific year
+         ft = 1, year = 2050)
+```
+
+**Intervention vs counterfactual** — five comparison plots take a second `cscape_output`
+via `cf =`, or auto-load one from the scenario's `counterfactual` column in
+`ScenarioID.xlsx`.
+
+| `type` | What it shows |
+|--------|---------------|
+| `cover_vs_cf` | Per-site cover trajectories, intervention vs counterfactual, faceted by site |
+| `cover_difference` | Two panels: mean total cover overlay, and intervention − counterfactual difference |
+| `species` | Per-functional-type cover, intervention vs counterfactual, faceted by ft |
+| `deployment_vs_non` | Deployment area vs mean of non-deployment sites vs counterfactual, faceted by deployment site |
+| `thermal_tolerance` | Stacked-area breakdown by heat-tolerance class, intervention vs counterfactual, one site per call |
+
+```r
+# Explicit counterfactual
+cf <- load_cscape_output(scenario_id = 11041200, rep_index = 1, fpath = fpath)
+autoplot(obj, cf = cf, type = "cover_vs_cf")
+autoplot(obj, cf = cf, type = "cover_difference")
+autoplot(obj, cf = cf, type = "species")
+autoplot(obj, cf = cf, type = "deployment_vs_non")
+autoplot(obj, cf = cf, type = "thermal_tolerance", site_index = 2)
+
+# Or let autoplot auto-load the counterfactual from ScenarioID.xlsx
+autoplot(obj, type = "cover_vs_cf")
+```
+
+Sites and years are aligned across the two runs **by name** (not positional index), so
+runs with different site subsets or overlapping year ranges compare cleanly — the
+intersection is used.
+
+**Customising and saving.** `autoplot()` returns a standard `ggplot` object, so all normal
+customisation works.
+
+```r
+autoplot(obj, type = "cover_difference") +
+  ggtitle("Scenario 11041201 — total cover impact") +
+  theme_bw()
+
+ggsave(file.path(fpath, "plots", "cover_diff_11041201.png"),
+       width = 12, height = 8, dpi = 150)
+
+# Full comparison set as a multi-page PDF
+pdf(file.path(fpath, "plots", "scenario_11041201_comparison.pdf"),
+    width = 14, height = 10)
+print(autoplot(obj, cf = cf, type = "cover_vs_cf"))
+print(autoplot(obj, cf = cf, type = "cover_difference"))
+print(autoplot(obj, cf = cf, type = "species"))
+print(autoplot(obj, cf = cf, type = "deployment_vs_non"))
+for (s in seq_len(obj$metadata$n_sites)) {
+  print(autoplot(obj, cf = cf, type = "thermal_tolerance", site_index = s))
+}
+dev.off()
+```
+
+**Argument summary:**
+
+| Argument | Applies to | Default | Meaning |
+|----------|-----------|---------|---------|
+| `type` | all | `"cover"` | Which plot to produce |
+| `cf` | comparison types | auto-loaded from `ScenarioID.xlsx` | Counterfactual `cscape_output` |
+| `site_index` | all | `NULL` (all sites) | Integer or integer vector of sites to include |
+| `ft` | all | `NULL` (all fts faceted) | Single functional type index |
+| `intervention` | `cover` | `"both"` | `"non_deployment"`, `"deployment"`, or `"both"` |
+| `year` | `size_structure` | last year | Year to snapshot |
+| `log_y` | all | `FALSE` | Log-scale the y-axis |
+
+### Working with the raw array
+
+If autoplot doesn't cover the shape you need, work with the array directly.
 
 ```r
 out_array <- readRDS(file.path(fpath, "model_outputs",
@@ -844,7 +974,8 @@ disturbance arrays, and used again by `save_outputs()` to build the `_rep_N` fil
 | IPM & demography | `create_ipm.R`, `ipm_pred.R`, `initialise_ipm.R`, `initialise_IPMpredict.R` | `create_ipm()`, `ipm_pred()`, `initialise_ipm_cached()`, `initialise_ipm_predict()` |
 | Disturbances | `dhw_mortality.R`, `cots_mortality.R` | `create_dhw()`, `cots_mortality()` |
 | Interventions | `intervention_setup.R` | `setup_coral_addition()`, `setup_cooling_shading()` |
-| Data I/O | `load_data.R`, `save_outputs.R` | `load_reef_spatial()`, `load_connectivity()`, `save_outputs()`, `export_for_adria()` |
+| Data I/O | `load_data.R`, `save_outputs.R`, `load_cscape_output.R` | `load_reef_spatial()`, `load_connectivity()`, `save_outputs()`, `export_for_adria()`, `load_cscape_output()` |
+| Visualisation | `autoplot.R` | `autoplot.cscape_output()`, `cscape_output()`, `print.cscape_output()`, `summary.cscape_output()` |
 | Utilities | `ancillary_functions.R`, `initialise_arrays.R` | `to_area()`, `to_diameter()`, `get_tcover()`, `parse_num_repeats()`, `check_scenario_columns()`, `initialise_arrays()` |
 | Example data | `simulate_reef.R` | `create_example_project()`, `create_simulated_reef_data()`, `create_connectivity_matrix()`, `create_temporal_file()` |
 
@@ -869,6 +1000,8 @@ disturbance arrays, and used again by `save_outputs()` to build the `_rep_N` fil
 | Analysis script finds no output files | Filenames now include `_rep_N`; update any glob built on the old pattern |
 | Very slow first run | IPM construction dominates; leave `use_cached_ipm = TRUE` so subsequent runs reuse the cache |
 | `unused argument (rep_index = ...)` | A stale copy of `annual_loop()` or `site_loop()` is loaded. Restart R and reload the package; check for duplicate definitions across files in `R/`. |
+| `autoplot()` errors with *"requires a counterfactual, and auto-load failed because ..."* | The comparison plot types (`cover_vs_cf`, `cover_difference`, `species`, `deployment_vs_non`, `thermal_tolerance`) need a counterfactual. Populate the `counterfactual` column in `ScenarioID.xlsx` and run that scenario, or pass `cf = <cscape_output>` explicitly. |
+| `autoplot()` reports *"no overlapping years"* or *"no overlapping sites"* | The intervention and counterfactual runs cover disjoint site names or year ranges. Check that both used the same spatial file and overlapping `Year_Start` / `Year_End`. |
 
 ---
 
@@ -876,7 +1009,7 @@ disturbance arrays, and used again by `save_outputs()` to build the `_rep_N` fil
 
 **Citation**
 
-> **TODO (pre-release):** 
+> **TODO (pre-release):**
 
 **Support and contributions**
 
