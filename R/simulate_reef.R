@@ -44,7 +44,7 @@ cscape_disturbance_types <- function() {
 }
 
 
-# ── internal: spread sites over a small grid around a base coordinate ─────────
+# -- internal: spread sites over a small grid around a base coordinate --------
 #' @keywords internal
 #' @noRd
 generate_coords <- function(n_sites, base_coords, spread = 0.1) {
@@ -64,7 +64,7 @@ generate_coords <- function(n_sites, base_coords, spread = 0.1) {
 }
 
 
-# ── internal: the full spatial column set, with plausible filler ──────────────
+# -- internal: the full spatial column set, with plausible filler -------------
 #' @keywords internal
 #' @noRd
 create_base_template <- function(n_sites, site_ids, reef_names, habitats, depths,
@@ -431,8 +431,9 @@ create_connectivity_matrix <- function(spatial_file_path,
 #' @param connectivity_file_path Character. Path to the connectivity `.rds`.
 #' @param output_path Character. Where to write the temporal file.
 #' @param start_year,end_year Integer. Simulation bounds.
-#' @param n_replicates Integer. Stochastic replicates. The `RCP` column of
-#'   `ScenarioID.xlsx` selects which one a run uses, so `RCP` must be `<=`
+#' @param n_replicates Integer. Stochastic replicates — the size of dimension 3
+#'   of each array. The `num_repeats` column of `ScenarioID.xlsx` selects which
+#'   replicate(s) a run uses, so every index it names must be `<=`
 #'   `n_replicates`.
 #' @param disturbance_types Character vector of length 7. Default
 #'   [cscape_disturbance_types()].
@@ -593,7 +594,8 @@ create_temporal_file <- function(spatial_file_path,
   
   dir.create(dirname(output_path), showWarnings = FALSE, recursive = TRUE)
   saveRDS(temporal, file = output_path)
-  message("Temporal file written: ", output_path)
+  message("Temporal file written: ", output_path,
+          " (", n_replicates, " replicate(s))")
   
   invisible(temporal)
 }
@@ -654,6 +656,9 @@ create_scenario_table <- function(data, output_path, sheet_name = "ScenarioID") 
   if (!requireNamespace("writexl", quietly = TRUE)) {
     stop("Package 'writexl' is required to write ScenarioID.xlsx.", call. = FALSE)
   }
+  # Fail here rather than at run time: run_cscape() validates the same header,
+  # so a table written without it is guaranteed to error later.
+  check_scenario_columns(data)
   sheets <- stats::setNames(list(data), sheet_name)
   writexl::write_xlsx(sheets, output_path)
   message("Scenario table written: ", output_path)
@@ -679,6 +684,10 @@ create_scenario_table <- function(data, output_path, sheet_name = "ScenarioID") 
 #' @param scenario_id Integer. The 8-digit ID written to `ScenarioID.xlsx`.
 #' @param start_year,end_year Integer. Simulation bounds.
 #' @param n_replicates Integer. Replicates in the temporal file.
+#' @param num_repeats Which replicate(s) of the temporal file the generated
+#'   scenario should run, written to the `num_repeats` column. Accepts a single
+#'   number (`1`), a numeric vector (`c(1, 3, 5)`), or a spec string (`"1:4"`,
+#'   `"1,3,5"`). Every index must be `<=` `n_replicates`. Default `1`.
 #' @param demography_files Character vector of paths to the six
 #'   `demog_inputs_*.rds` files, in the order of [cscape_coral_types()]. Copied
 #'   into `<path>/data/`. If `NULL`, see `dummy_demography`.
@@ -713,6 +722,14 @@ create_scenario_table <- function(data, output_path, sheet_name = "ScenarioID") 
 #' )
 #'
 #' run_cscape(scenario_id = 1010001, fpath = fpath)
+#'
+#' # A project whose scenario runs three replicates of the disturbance file
+#' fpath <- create_example_project(
+#'   path             = "D:/model_runs/00_ToyReef_reps",
+#'   num_repeats      = "1,3,5",
+#'   dummy_demography = TRUE
+#' )
+#' run_cscape_batch(1010001, fpath)   # three runs, one per replicate
 #' }
 create_example_project <- function(path,
                                    scenario         = "simple_4sites",
@@ -720,6 +737,7 @@ create_example_project <- function(path,
                                    start_year       = 2020,
                                    end_year         = 2050,
                                    n_replicates     = 20,
+                                   num_repeats      = 1,
                                    demography_files = NULL,
                                    dummy_demography = FALSE,
                                    dhw_years        = seq(start_year + 5, end_year, by = 8),
@@ -734,6 +752,21 @@ create_example_project <- function(path,
   if (dir.exists(path) && !overwrite) {
     stop("`path` already exists: ", path,
          "\nPass overwrite = TRUE to rebuild it.", call. = FALSE)
+  }
+  
+  # Normalise num_repeats to the string form the spreadsheet holds, and check it
+  # against the file we are about to write -- catching it here beats discovering
+  # it mid-run, when load_reef_temporal() hits a missing replicate.
+  num_repeats_spec <- if (length(num_repeats) > 1L) {
+    paste(num_repeats, collapse = ",")
+  } else {
+    as.character(num_repeats)
+  }
+  reps_requested <- parse_num_repeats(num_repeats_spec, scenario_id = scenario_id)
+  if (max(reps_requested) > n_replicates) {
+    stop("`num_repeats` asks for replicate ", max(reps_requested),
+         ", but the temporal file will only have ", n_replicates,
+         ". Raise `n_replicates`, or lower `num_repeats`.", call. = FALSE)
   }
   
   coral_types <- cscape_coral_types()
@@ -812,10 +845,12 @@ create_example_project <- function(path,
   }
   
   # --- 6. scenario table ---
+  # num_repeats is written as CHARACTER so range specs ("1:4") survive the round
+  # trip through writexl/readxl as text rather than being coerced.
   scenarios <- data.frame(
     ID                      = scenario_id,
     folder                  = basename(path),
-    RCP                     = 1,
+    num_repeats             = num_repeats_spec,
     Purpose                 = "Toy reef example",
     Intervention            = "No",
     date                    = format(Sys.Date(), "%d/%m/%Y"),
@@ -860,7 +895,14 @@ create_example_project <- function(path,
     "\n  Scenario ID: ", scenario_id,
     "\n  Sites:       ", nrow(reef_data),
     "\n  Years:       ", start_year, "-", end_year,
-    "\n\nRun it with:  run_cscape(", scenario_id, ", \"", path, "\")"
+    "\n  Replicates:  ", num_repeats_spec,
+    " (of ", n_replicates, " in the temporal file)",
+    if (length(reps_requested) > 1L) {
+      paste0("\n\nRun it with:  run_cscape_batch(", scenario_id, ", \"", path, "\")",
+             "\n              (", length(reps_requested), " runs, one per replicate)")
+    } else {
+      paste0("\n\nRun it with:  run_cscape(", scenario_id, ", \"", path, "\")")
+    }
   )
   
   invisible(path)
