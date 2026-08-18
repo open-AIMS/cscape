@@ -2,9 +2,9 @@
 
 **A spatially-explicit coral metacommunity modelling framework.**
 
-**C~scape** simulates size-structured coral communities across a mosaic of 'sites' across reef(s). Coral population dynamics are governed by Integral Projection Models (IPMs) fitted to vital rate data (i.e. growth, survival and fecundity). Community dynamics are driven by competition for space through consideration of coral cover and available substrate. Meta-populations and -communities are formed by connectivity matrices which describe the probability of a coral larvae dispersing from one site to all other sites. Disturbance-induced mortality agents are heat stress, cyclones and Crown-of-Thorns Starfish (COTS), each which have mortality functions associated. Heat stress mortality is associated with the selection of thermal tolerance such that adaptation can be simulated. The modelling framework is designed to capture core stages and processes in the coral life cycle which allows restoration actions and interventions (e.g., coral deployment, enhanced coral deployment, fogging, cloud brightening) to be simulated.
+*C~scape* simulates size-structured coral communities across a mosaic of 'sites' across reef(s). Coral population dynamics are governed by Integral Projection Models (IPMs) fitted to vital rate data (i.e. growth, survival and fecundity). Community dynamics are driven by competition for space through consideration of coral cover and available substrate. Meta-populations and -communities are formed by connectivity matrices which describe the probability of a coral larvae dispersing from one site to all other sites. Disturbance-induced mortality agents are heat stress, cyclones and Crown-of-Thorns Starfish (COTS), each which have mortality functions associated. Heat stress mortality is associated with the selection of thermal tolerance such that adaptation can be simulated. The modelling framework is designed to capture core stages and processes in the coral life cycle which allows restoration actions and interventions (e.g., coral deployment, enhanced coral deployment, fogging, cloud brightening) to be simulated.
 
-**C~scape** is developed at the **Australian Institute of Marine Science (AIMS)** to support
+*C~scape* is developed at the **Australian Institute of Marine Science (AIMS)** to support
 research and scenario testing for reef resilience and restoration under climate change.
 
 ---
@@ -46,9 +46,9 @@ research and scenario testing for reef resilience and restoration under climate 
 
 **Disturbance modules**
 
-- **Heat stress** — DHW-driven bleaching mortality, resolved by thermal tolerance classes and site depth
-- **Cyclones** — cyclone category- and depth-dependent mortality by coral functional type
-- **COTS** — predation as a function of coral cover, size structure and coral type
+- *Heat stress* — DHW-driven bleaching mortality, resolved by thermal tolerance classes and site depth
+- *Cyclones* — cyclone category- and depth-dependent mortality by coral functional type
+- *COTS* — predation as a function of coral cover, size structure and coral type
 
 
 **Connectivity** 
@@ -90,7 +90,7 @@ research and scenario testing for reef resilience and restoration under climate 
 
 ## Installation
 
-C~scape is an R package.
+*C~scape* is an R package.
 
 ```r
 # install.packages("remotes")
@@ -116,16 +116,16 @@ modify the model, branch from the latest release rather than committing to `mast
 
 ## Quick start
 
-The fastest way in is to build a toy reef and run it. `create_example_project()` writes a
+The fastest way to get to know the model and the code is to build a toy reef (or use one of the pre-created ones) and do a test simulation. `create_example_project()` writes a
 complete, self-contained project — directories, all generated inputs, and a
-`ScenarioID.xlsx` wired to them — that `run_cscape()` can be pointed straight at.
+`ScenarioID.xlsx` wired to them — that `run_cscape()` can be pointed straight at. This is the simplest way to make a start.
 
 ```r
 library(cscape)
 
 ## 1. Build a toy project ----------------------------------------------------
 # dummy_demography = TRUE fits throwaway growth/survival regressions so the
-# project runs with no external data at all. The rates are INVENTED — this is
+# project runs with no external data. The rates are FAKE (!!!) — this is
 # for checking that the machinery works, not for doing science.
 fpath <- create_example_project(
   path             = "D:/model_runs/00_ToyReef",   # a real folder, not tempdir()
@@ -153,7 +153,8 @@ inputs <- run_cscape(1010001, fpath, dry_run = TRUE)
 str(inputs, max.level = 1)
 
 ## 3. Run it -----------------------------------------------------------------
-run_cscape(1010001, fpath)
+run_cscape(1010001, fpath) #1010001 is your ScenarioID number which you can also see in
+#  ScenarioID.xlsx
 
 ## 4. Look at the results ----------------------------------------------------
 # Load as a cscape_output object and plot with autoplot()
@@ -168,6 +169,8 @@ out <- readRDS(file.path(fpath, "model_outputs",
                          "Array_scenario_1010001_rep_1_draw_NA.rds"))
 dim(out)   # [year, site, intervened, ft, thermal class, value]
 
+# The dimension 'intervened' is only relevant if an intervention has been simulated, if not you should select "no" from this dimension, to avoid averaging errors across the deployment and non-deployment areas of sites.
+
 ## 5. Run several disturbance replicates -------------------------------------
 # The num_repeats column of ScenarioID.xlsx says which stochastic replicate(s)
 # of the disturbance file a scenario uses: 1 | 1,2 | 1:4 | 1,3,5
@@ -178,7 +181,7 @@ run_cscape_batch(1010001, fpath)
 #> RUNNING SCENARIO 1010001 (replicate 3)
 #> RUNNING SCENARIO 1010001 (replicate 5)
 
-# One file per replicate -- they never overwrite each other
+# One file per replicate
 list.files(file.path(fpath, "model_outputs"))
 #> Array_scenario_1010001_rep_1_draw_NA.rds
 #> Array_scenario_1010001_rep_3_draw_NA.rds
@@ -246,7 +249,7 @@ carry the same ID.
 
 ### Project register
 
-Keep a `ProjectID.xlsx` in `model_runs/` recording each project: project ID, folder name,
+We suggest keeping a `ProjectID.xlsx` in `model_runs/` recording each project: project ID, folder name,
 subfolders, local or HPC, people responsible, the C~scape release used, purpose, what is
 in and out of scope, due date, and any issues identified. This is what makes a run
 reproducible six months later.
@@ -255,7 +258,7 @@ reproducible six months later.
 
 ## Input files
 
-C~scape needs **four** inputs, all placed in `<fpath>/data/`.
+C~scape needs **four** major inputs, all placed in `<fpath>/data/`.
 
 Three of the four can be generated for a toy reef with the builders below; the demography
 files cannot (see [4. Demography files](#4-demography-files)).
@@ -280,7 +283,7 @@ runnable project in one call.
 `.RData`/`.RDS` containing a data frame — one row per site, one column per attribute.
 
 - Coordinates are **WGS84**; areas are **m²**; depths are **m**.
-- Extra columns are fine; the model only reads the ones below.
+- Extra columns won't cause error; the model only reads the ones below.
 
 **Columns read directly by the simulation:**
 
@@ -289,12 +292,11 @@ runnable project in one call.
 | **`reef_siteid`** | Unique string identifier for the site. Must match the connectivity dimnames. |
 | **`habitat`** | Habitat classification (e.g. `Crest`, `Slope`) |
 | **`area`** | Site area in m² — the final area used by the simulation, including the 2D→3D correction |
-| **`k`** | Carrying capacity for the site |
-| **`depth_med`** | Median depth |
-| **`ub_med`** | Median wave exposure (Ub) |
+| **`k`** | Carrying capacity for the site (the maximum coral cover (%) that can be reached) |
+| **`depth_med`** | Median depth (m) |
+| **`ub_med`** | Median bottom velocity (m/s) |
 
-**Other columns commonly present** (retained for provenance; many are obsolete, and all are
-obsolete for C~scape WA): `UNIQUE_ID`, `Reef`, `Surrogate`, raw and cleaned benthic pixel
+**Other columns commonly present** (retained for provenance; many are obsolete): `UNIQUE_ID`, `Reef`, `Surrogate`, raw and cleaned benthic pixel
 counts (`rubble_raw`, `sand_raw`, `rock_raw`, `coral_algae_raw`, `na_pixel_raw`,
 `total_pixel_raw`, and their cleaned equivalents), `k_distribution`, `depth_mean`,
 `depth_sd`, `area2d`, `area3d`, `ratio2d3d`, `ub_mean`, `ub_sd`, `Ub`, `ZONE_TYPE`,
@@ -315,7 +317,7 @@ counts (`rubble_raw`, `sand_raw`, `rock_raw`, `coral_algae_raw`, `na_pixel_raw`,
 > ```
 >
 > so **rows are destinations and columns are sources**. This is the opposite convention to
-> many connectivity modelling tools. Transposing the matrix silently produces plausible
+> many connectivity modelling tools so beware. Transposing the matrix silently produces plausible
 > but wrong results.
 
 - Values are probabilities in `[0, 1]`, typically very small (e.g. `3e-4`).
@@ -323,7 +325,7 @@ counts (`rubble_raw`, `sand_raw`, `rock_raw`, `coral_algae_raw`, `na_pixel_raw`,
 - Each coral group (3rd dimension) has an independent matrix.
 - Dimnames **must** match: site names → spatial file; coral groups → demography files.
 
-Coral functional groups, in order:
+Default coral types, in order:
 `acro_table`, `acro_corym`, `corym_non_acro`, `small_massive`, `large_massive`, `brooder`
 
 A worked example:
@@ -348,7 +350,7 @@ larvae_received <- P %*% (reef_areas * larvae_per_m2)
 Multiple connectivity files (a time series of matrices) can be supplied — see the
 `Connectivity_file` row of the [ScenarioID table](#the-scenarioid-table).
 
-### 3. Temporal file (a.k.a. the "disturbance file")
+### 3. Temporal file (the "disturbance file")
 
 `.RData`/`.RDS` containing a **single list of three 4-D arrays**. All three share the shape
 
@@ -375,7 +377,7 @@ Site order and coral group order must match the spatial and demography files exa
 
 **Growth multipliers** (`$temp_growth`) typically range ≈ 0.6–1.4: `< 1` reduced growth
 (heat stress), `≈ 1` baseline, `> 1` enhanced. They are applied only when `temp_growth` is
-`TRUE` for the scenario in `ScenarioID.xlsx`.
+`TRUE` for the scenario in `ScenarioID.xlsx`. These are to allow investigation of the influence of background temperature in any given year on growth rates. 
 
 The **replicate** dimension (usually 20) is stochastic replication of the
 climate/disturbance sequence. Which replicate(s) a scenario uses is set by the
@@ -423,7 +425,7 @@ Two ways to get a set:
 
 - **Real demography.** Obtain the six files from the demography workflow and place them in
   `<fpath>/data/`, or pass them to `create_example_project(demography_files = ...)`.
-- **Fictional demography, for testing only.** `build_dummy_demography()` fits throwaway
+- **Fabricated demography, for testing only.** `build_dummy_demography()` fits throwaway
   regressions to synthetic colonies and writes six files with the right structure. This
   makes the package runnable with no external data, which is useful for CI, teaching and
   debugging the plumbing. **The rates are invented.** A run built on them tells you the code
@@ -445,8 +447,7 @@ regressions, and the model's `newdata` supplies `ln_colonyarea_t`, `ubed90_media
 
 ## The ScenarioID table
 
-`ScenarioID.xlsx` (sheet `ScenarioID`, in the root of `fpath`) is the single source of truth
-for a run. You pass a scenario **ID** to `run_cscape()`; everything else is looked up here.
+`ScenarioID.xlsx` (sheet `ScenarioID`, in the root of `fpath`) serves both as a log of the runs you want to do or have run. You pass a scenario **ID** to `run_cscape()`; everything else is looked up from the table.
 
 Column names are read case-sensitively. The whole header is validated when the sheet is
 loaded, and a missing or mistyped column fails immediately with a message naming it —
@@ -476,7 +477,7 @@ rather than silently reading as `NA` and surfacing much later.
 | `init_cover` | Either per-functional-type cover as a proportion of carrying capacity, `_`-separated (`0.1_0.1_0.1_0.1_0.1`) — so `0.1` with `k = 50` starts that type at 5% cover — **or** the name of a CSV with a `reef_siteid` column and one column of raw % cover per coral type, in order | |
 | `temp_growth` | Whether to apply the `temp_growth` multipliers from the temporal file | |
 
-### Adaptation
+### Selection for thermal tolerance
 
 | Field | Description | Adaptation ON | Adaptation OFF |
 |-------|-------------|---------------|----------------|
@@ -498,7 +499,7 @@ rather than silently reading as `NA` and surfacing much later.
 | `Disturbance_file` | Temporal file (DHW, cyclones, COTS, eggs, temp-growth) |
 | `Connectivity_file` | Connectivity file. Multiple files may be listed, `/`-separated, to run a time series of matrices — in that case the string **must end with a mode flag**, either `/sequence` (cycle through in order) or `/random`. |
 | `Growth_Surv_file` | Demography files, `/`-separated, in the same order as `fts` |
-| `Geometry_file` | Reef polygons/points. Not used by the simulation; provided for reference and mapping. |
+| `Geometry_file` | Reef polygons/points. Not used by the simulation; noted only for reference and mapping. |
 
 ### Interventions
 
@@ -534,7 +535,7 @@ If `InterventionYears_start` is `NA`, no coral addition is set up. If it is set 
 
 ## Disturbance replicates (`num_repeats`)
 
-The temporal file holds several stochastic replicates of the climate and disturbance
+The temporal file is set up to hold several stochastic replicates of the climate and disturbance
 sequence (dimension 3 of each array, usually 20). The `num_repeats` column says which of
 them a scenario runs.
 
