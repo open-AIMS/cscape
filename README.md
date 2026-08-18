@@ -2,12 +2,9 @@
 
 **A spatially-explicit coral metacommunity modelling framework.**
 
-C~scape simulates size-structured coral communities across a mosaic of 'sites' across reef(s). Coral
-population dynamics are represented with Integral Projection Models (IPMs) fitted to
-field vital rate data (e.g. the EcoRRAP monitoring program). Community dynamics are driven by competition for space through consideration of coral cover and available substrate. Metapopulations and communities are formed by larval connectivity. Disturbance-induced mortality is forced by
-heat stress, cyclones and Crown-of-Thorns Starfish (COTS), which each have mortality functions associated. Heat stress mortality is associated with the selection of thermal tolerance such that adaptation is modelled. The modelling framework is designed to capture core stages and processes in the coral life cycle which allows restoration actions and interventions to be simulated.
+**C~scape** simulates size-structured coral communities across a mosaic of 'sites' across reef(s). Coral population dynamics are governed by Integral Projection Models (IPMs) fitted to vital rate data (i.e. growth, survival and fecundity). Community dynamics are driven by competition for space through consideration of coral cover and available substrate. Meta-populations and -communities are formed by connectivity matrices which describe the probability of a coral larvae dispersing from one site to all other sites. Disturbance-induced mortality agents are heat stress, cyclones and Crown-of-Thorns Starfish (COTS), each which have mortality functions associated. Heat stress mortality is associated with the selection of thermal tolerance such that adaptation can be simulated. The modelling framework is designed to capture core stages and processes in the coral life cycle which allows restoration actions and interventions (e.g., coral deployment, enhanced coral deployment, fogging, cloud brightening) to be simulated.
 
-C~scape is developed at the **Australian Institute of Marine Science (AIMS)** to support
+**C~scape** is developed at the **Australian Institute of Marine Science (AIMS)** to support
 research and scenario testing for reef resilience and restoration under climate change.
 
 ---
@@ -32,37 +29,60 @@ research and scenario testing for reef resilience and restoration under climate 
 
 ## Key features
 
-**Size-structured coral demography**
 
-- 100 continuous size classes plus discrete early life stages (eggs, larvae, settlers)
-- Growth, survival and fecundity from Bayesian regressions (`brms`) fitted to field data
-- Density-dependent juvenile settlement cap based on available space
+**Coral Population Modelling with IPMs**
+
+- Integrates growth, survival, and fecundity across discrete (eggs, larvae, settlers) and continuous states (size in 100 classes)
+- Bayesian modelling for demographic processes based on field data (e.g., from EcoRRAP) allow the propogation of uncertainty in coral vital rates
+- Juvenile settler caps based on available habitat area and species-specific constraints
+
+
+**Spatiotemporal Simulation Engine**
+
+- Annual population updates across numerous sites and coral functional types
+- Handles site-specific demographics, environmental factors, and intervention effects
+- Outputs full population size structure, coral cover metrics, and thermal tolerance of populations
+
 
 **Disturbance modules**
 
-- **Heat stress** — DHW-driven bleaching mortality, resolved by thermal tolerance class and site depth
+- **Heat stress** — DHW-driven bleaching mortality, resolved by thermal tolerance classes and site depth
 - **Cyclones** — cyclone category- and depth-dependent mortality by coral functional type
 - **COTS** — predation as a function of coral cover, size structure and coral type
 
+
+**Connectivity** 
+
+- Site-to-site larval dispersal matrices generated from hydrodynamic modelling and particle tracking
+- Can be coral-type specific
+
+
+**Selection for thermal tolerance**
+
+- User-specified number of thermal tolerance classes
+- User-specific initial mean and standard deviation of thermal tolerance
+- Dynamic larval thermal tolerance distribution based on parental populations
+- Heritability and plasticity parameters for trait evolution
+
+
 **Interventions**
 
-- Coral deployment (with size distribution and thermal enhancement)
-- Fogging / cooling-and-shading (proportional reduction of bleaching mortality)
+- Targeted coral deployments with specified life stage (i.e. eggs, larvae, or specified size distribution) and thermal enhancement
+- Fogging and cloud-brightening interventions for heat stress reduction (proportional reduction of bleaching mortality)
+- Site-specific intervention with user defined number of sites and deployment area
 - Intervened and non-intervened portions of each site tracked separately
 
-**Connectivity and adaptation**
 
-- Site-to-site larval dispersal matrices, per coral functional type
-- Larval thermal tolerance inherited from the parental population, with configurable
-  heritability and plasticity
-
-**Execution and visualisation**
+**Execution**
 
 - One function call per scenario (`run_cscape()`), or full scenario × posterior-draw ×
   replicate grids in parallel (`run_cscape_batch()`)
 - A scenario can iterate over several stochastic replicates of the disturbance file in a
   single call — see [Disturbance replicates](#disturbance-replicates-num_repeats)
 - Year-by-year stepping for interactive experiments
+
+
+**Visualisation**
 - Built-in `autoplot()` method producing eight plot types, including intervention-vs-
   counterfactual comparisons — see [Visualisation with autoplot()](#visualisation-with-autoplot)
 
