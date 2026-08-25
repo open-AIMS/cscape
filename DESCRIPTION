@@ -19,7 +19,7 @@ Description: Simulates coral cover, size-structured demography, disturbance
     timescales. Coral populations are represented with Integral Projection
     Models fitted to field data, coupled across space by larval connectivity
     and forced by heat stress, cyclones and Crown-of-Thorns Starfish.
-License: MIT + file LICENSE
+License: GPL (>= 3)
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
