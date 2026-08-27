@@ -18,10 +18,10 @@
 initialise_ipm_predict <- function(rootdir_data, input_data, fts, reef_spatial,
                                    draw = NA, verbose = TRUE,
                                    pred_method = "e_pred", ...)   {
-
+  
   ipm_input <- meshpoints <- init_size <- settle_prob <- juvi_cap_new <-
     ext_larv_surv_sett <- sensitivity <- bleaching_suscept <-
-    max_rawdat_size <- vector(mode = "list", length = length(fts))
+    vector(mode = "list", length = length(fts))
   odds <- numeric(length = length(fts))
   # Load data for each coral type for use in later functions
   for (ft in seq_along(fts)) {
@@ -41,7 +41,6 @@ initialise_ipm_predict <- function(rootdir_data, input_data, fts, reef_spatial,
     sensitivity[[ft]] <- growth_surv$cyclone_suscept
     odds[ft] <- growth_surv$cots_suscept
     bleaching_suscept[[ft]] <- growth_surv$bleaching_suscept
-    max_rawdat_size[[ft]] <- growth_surv$`99th_max_diam`
     model_growth <- growth_surv$growth_regression
     model_surv <- growth_surv$surv_regression
     ipm_input[[ft]] <- list()
@@ -99,6 +98,8 @@ initialise_ipm_predict <- function(rootdir_data, input_data, fts, reef_spatial,
       ipm_input[[ft]]$ipm_predict$growth <- summary_fun(growth_pred)
       ipm_input[[ft]]$sigma_growth <- summary_fun(sigma_growth)
       ipm_input[[ft]]$ipm_predict$surv <- summary_fun(survival)
+      # fecundity_eggs is [draws x meshpoints]: collapse the draws to column
+      # medians here, or take one draw's row in the branch below.
       ipm_input[[ft]]$early$fecundity_eggs <-
         t(summary_fun(growth_surv$fecundity_eggs))
     } else {

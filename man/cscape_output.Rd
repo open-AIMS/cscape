@@ -4,26 +4,41 @@
 \alias{cscape_output}
 \title{Construct a cscape_output object}
 \usage{
-cscape_output(out_array, input_data, reef_spatial = NULL, label = NULL)
+cscape_output(out_array, input_data, reef_spatial = NULL)
 }
 \arguments{
-\item{out_array}{Numeric array
+\item{out_array}{Numeric array of shape
 \code{[year, site, intervention, ft, enhancement, metric]}.}
 
-\item{input_data}{The \code{InputData} list used for the run. Needs
-\code{scenario_id}, \code{year_start}, \code{year_end} and \code{fts};
-should also carry \code{rep_index}.}
+\item{input_data}{The \code{InputData} list used to run the simulation.
+Must include \code{scenario_id}, \code{year_start}, \code{year_end}, and
+\code{fts}. Should also include \code{rep_index}.}
 
-\item{reef_spatial}{Optional \code{reef_spatial} tibble; supplies site names.}
-
-\item{label}{Optional short label used in legends when comparing runs.
-Defaults to the scenario id.}
+\item{reef_spatial}{Optional. The \code{reef_spatial} tibble. If supplied,
+site names are derived from \code{reef_siteid}; otherwise sites are
+numbered.}
 }
 \value{
-An S3 object of class \code{cscape_output}.
+An object of S3 class \code{cscape_output}: a list with elements
+\code{out_array}, \code{input_data}, \code{reef_spatial}, and
+\code{metadata}.
 }
 \description{
-Wraps the 6-D output array from \code{\link{cscape_sim}} with the scenario
-metadata needed for plotting and summaries. Called automatically by
-\code{\link{run_cscape}} when \code{return_object = TRUE}.
+Wraps the 6-D output array returned by \code{\link{cscape_sim}} with the
+scenario metadata needed to produce meaningful plots and summaries. The
+returned object dispatches to \code{\link{autoplot.cscape_output}} and
+friendly \code{print}/\code{summary} methods.
+}
+\details{
+Called automatically from \code{\link{run_cscape}} when
+\code{return_object = TRUE}; users seldom need to invoke it directly.
+}
+\examples{
+\dontrun{
+arr     <- readRDS(file.path(fpath, "model_outputs",
+                             "Array_scenario_18_rep_1_draw_NA.rds"))
+spatial <- readRDS(file.path(fpath, "data", input_data$spatial_file))
+obj <- cscape_output(arr, input_data, reef_spatial = spatial)
+autoplot(obj)
+}
 }
