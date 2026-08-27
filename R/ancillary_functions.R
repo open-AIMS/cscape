@@ -355,19 +355,3 @@ check_scenario_columns <- function(scenarios, required = SCENARIO_COLUMNS) {
     call. = FALSE
   )
 }
-
-#' Columns every runner reads out of ScenarioID.xlsx
-#'
-#' Kept next to `check_scenario_columns()` so the list is edited in one place
-#' when the spreadsheet gains or loses a column.
-#' @export
-SCENARIO_COLUMNS <- c(
-  "ID", "num_repeats", "temp_growth", "Region", "folder", "Intervention",
-  "Year_Start", "Year_End", "init_cover", "fts",
-  "HeatToleranceGroups", "HeatToleranceInit", "Heritability", "Plasticity",
-  "TradeOff", "Enhancement",
-  "Spatial_file", "Connectivity_file", "Disturbance_file", "Growth_Surv_file",
-  "Reef_siteids", "InterventionYears_start", "duration", "frequency",
-  "species", "species_proportions", "TotalCorals",
-  "Fogging_reducer", "Fogging_sites", "Fogging_start", "Deployment area"
-)

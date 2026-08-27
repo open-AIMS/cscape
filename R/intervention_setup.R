@@ -38,6 +38,13 @@ setup_coral_addition <- function(deployment_sites, deployment_area, total_corals
     years <- c(years, year_start:(year_start + duration - 1))
     year_start <- year_start + frequency
   }
+  ## Overlapping windows (frequency < duration) put the same year in the list
+  ## more than once, which gives duplicate site/ft/year rows in the table below.
+  ## ipm_pred() then gets a multi-row intervention_ti_ft and fails with "the
+  ## condition has length > 1", hundreds of calls deep and only at the year the
+  ## second window opens. 
+  years <- sort(unique(years))
+  
   table <- expand.grid(
     scenario = scn, reef_siteid = deployment_sites, year = years,
     ft = species, stringsAsFactors = FALSE
