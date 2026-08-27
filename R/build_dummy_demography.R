@@ -338,8 +338,6 @@ build_dummy_demography <- function(output_dir,
     ##                       supply arrives as raw egg counts
     ##   cont_prob     0.1   early-stage survival to first census
     ##   Distri_Setter_Cont  settler diameter, mean 2 cm, sd 1 cm
-    ##   99th_max_diam       read by the code, absent from the current
-    ##                       demography spec; set just under the ceiling
     demog <- list(
       FT                  = ft,
       log_area_L          = log_area_L,
@@ -364,8 +362,7 @@ build_dummy_demography <- function(output_dir,
       cots_suscept        = row$cots,
       cyclone_suscept     = row$cyclone,
       init_size           = init_size,
-      juvi_cap            = row$juvi_cap,
-      `99th_max_diam`     = U_diam * 0.99
+      juvi_cap            = row$juvi_cap
     )
     
     path <- file.path(output_dir, paste0("demog_inputs_", ft, ".rds"))

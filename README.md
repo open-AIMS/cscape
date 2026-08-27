@@ -1,5 +1,9 @@
 # C~scape
 
+<!-- badges: start -->
+[![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+<!-- badges: end -->
+
 **A spatially-explicit coral metacommunity modelling framework.**
 
 *C~scape* simulates size-structured coral communities across a mosaic of 'sites' across reef(s). Coral population dynamics are governed by Integral Projection Models (IPMs) fitted to vital rate data (i.e. growth, survival and fecundity). Community dynamics are driven by competition for space through consideration of coral cover and available substrate. Meta-populations and -communities are formed by connectivity matrices which describe the probability of a coral larvae dispersing from one site to all other sites. Disturbance-induced mortality agents are heat stress, cyclones and Crown-of-Thorns Starfish (COTS), each which have mortality functions associated. Heat stress mortality is associated with the selection of thermal tolerance such that adaptation can be simulated. The modelling framework is designed to capture core stages and processes in the coral life cycle which allows restoration actions and interventions (e.g., coral deployment, enhanced coral deployment, fogging, cloud brightening) to be simulated.
@@ -83,8 +87,12 @@ research and scenario testing for reef resilience and restoration under climate 
 
 
 **Visualisation**
-- Built-in `autoplot()` method producing eight plot types, including intervention-vs-
-  counterfactual comparisons — see [Visualisation with autoplot()](#visualisation-with-autoplot)
+
+- `autoplot()` builds a plot from a metric plus three switches rather than a long list of
+  named plot types, so single-scenario, multi-scenario, intervention-split and
+  counterfactual views all come from the same call — see
+  [Visualisation with autoplot()](#visualisation-with-autoplot)
+- `plot_reef()` maps the sites and connectivity a project is built on, before you run it
 
 ---
 
@@ -160,9 +168,9 @@ run_cscape(1010001, fpath) #1010001 is your ScenarioID number which you can also
 # Load as a cscape_output object and plot with autoplot()
 library(ggplot2)
 obj <- load_cscape_output(scenario_id = 1010001, rep_index = 1, fpath = fpath)
-autoplot(obj)                             # cover trajectory over time
-autoplot(obj, type = "size_structure")    # colony size distribution
-autoplot(obj, type = "lambda")            # population growth rate
+autoplot(obj)                          # total cover, averaged across the reef
+autoplot(obj, by_ft = TRUE)            # stacked by coral functional type
+autoplot(obj, by_site = TRUE)          # one line per site
 
 # Or work with the raw array directly
 out <- readRDS(file.path(fpath, "model_outputs",
@@ -276,7 +284,8 @@ files cannot (see [4. Demography files](#4-demography-files)).
 | `cscape_coral_types()`, `cscape_disturbance_types()` | The canonical names and **orders** the model expects |
 
 Use them individually to build a custom test case, or `create_example_project()` to get a
-runnable project in one call.
+runnable project in one call. `plot_reef()` will draw whatever you build, which is the
+quickest way to check it looks the way you intended.
 
 ### 1. Spatial file
 
@@ -399,7 +408,7 @@ structure; only the values differ.
 | `h.mesh` | Mesh step size | numeric scalar |
 | `meshpoints_log_area` | IPM mesh (log area) | numeric vector (~100) |
 | `meshpoints_diam` | Mesh converted to diameter | numeric vector (same length) |
-| `fecundity_eggs` | Eggs per colony across size classes | numeric matrix `[n_mesh × n_mesh]` |
+| `fecundity_eggs` | Eggs per colony across size classes | numeric matrix `[n_draws × n_mesh]` — rows are posterior draws |
 | `growth_regression` | Fitted growth model | `brmsfit` |
 | `surv_regression` | Fitted survival model | `brmsfit` |
 | `mpol` | Maturity / polynomial shape parameter | numeric |
@@ -438,11 +447,6 @@ regressions, and the model's `newdata` supplies `ln_colonyarea_t`, `ubed90_media
 `depth_cont` and `Cluster`. The regressions must be able to predict from those, and the
 `Cluster` levels must include the `Region` named in `ScenarioID.xlsx`.
 
-> **Note:** the code also reads a `99th_max_diam` element that is absent from the current
-> demography specification, and it expects `fecundity_eggs` with **rows = posterior draws,
-> columns = meshpoints** (it takes column medians, or `fecundity_eggs[draw, ]`). Worth
-> confirming both against the upstream workflow.
-
 ---
 
 ## The ScenarioID table
@@ -452,6 +456,36 @@ regressions, and the model's `newdata` supplies `ln_colonyarea_t`, `ubed90_media
 Column names are read case-sensitively. The whole header is validated when the sheet is
 loaded, and a missing or mistyped column fails immediately with a message naming it —
 rather than silently reading as `NA` and surfacing much later.
+
+### Which columns does the code actually need?
+
+**Every column below must exist as a header**, or the sheet fails validation. Whether the
+*cell* needs a value is a separate question, and for a lot of them it doesn't.
+
+**Always needed:** `ID`, `Region`, `Year_Start`, `Year_End`, `num_repeats`, `fts`,
+`init_cover`, `temp_growth`, `HeatToleranceGroups`, `HeatToleranceInit`, `Heritability`,
+`Plasticity`, `Spatial_file`, `Disturbance_file`, `Connectivity_file`, `Growth_Surv_file`.
+A counterfactual run needs these and nothing else — every intervention and fogging cell
+can be left blank.
+
+**Needed only for a coral deployment:** `Reef_siteids`, `Deployment area`, `TotalCorals`,
+`species`, `species_proportions`, `Enhancement`, `InterventionYears_start`, `duration`,
+`frequency`. If `InterventionYears_start` is blank, no deployment is set up and the rest
+are ignored.
+
+**Needed only for fogging:** `Fogging_sites`, `Fogging_start`, `Fogging_reducer`. All
+three must be filled or none — a partial set is treated as no fogging.
+
+**Never read by the simulation** — these are yours, for keeping track of runs. Leave them
+blank if you like:
+
+| Field | Used by |
+|-------|---------|
+| `Purpose`, `date`, `In date` | nothing in the code; notes for you |
+| `Geometry_file` | nothing in the code; a pointer for mapping |
+| `counterfactual` | `autoplot()` only, to find the paired run. Never read during a simulation. |
+| `folder`, `Intervention` | copied into `input_data` and not used again |
+| `TradeOff` | **not functional.** `run_cscape()` writes `TradeOff`, `cscape_sim()` reads `input_data$trade_off` — the names don't match, so the value never arrives. |
 
 ### Run identification
 
@@ -521,15 +555,6 @@ rather than silently reading as `NA` and surfacing much later.
 If `InterventionYears_start` is `NA`, no coral addition is set up. If it is set but
 `Deployment area` is `NA`, the model expects a pre-built
 `data/CoralAddition<scenario_id>.RDS`.
-
-### Deprecated and renamed fields
-
-| Field | Status |
-|-------|--------|
-| `RCP` | **Renamed to `num_repeats`.** The column never held a Representative Concentration Pathway — it selected a replicate of the disturbance file. Sheets still using `RCP` will fail the header check. |
-| `settle_prob` | **Not in use.** Now taken from the demography files. |
-| `max.juvis_m2` | **Not in use.** Now taken from `juvi_cap` in the demography files. Leave blank. |
-| `TradeOff` | Heat-tolerance/growth trade-off — **not currently functional.** |
 
 ---
 
@@ -645,7 +670,6 @@ run_cscape(
   cyclone_rep    = 1,       # cyclone sequence index — NOT the disturbance replicate
   rep_index      = NULL,    # which disturbance replicate; NULL = read from num_repeats
   rubble_handle  = FALSE,
-  export_adria   = FALSE,   # also write an ADRIA-format export
   use_cached_ipm = TRUE,    # reuse cached IPM predictions where available
   dry_run        = FALSE,   # TRUE = assemble and return InputData, run nothing
   return_object  = FALSE    # TRUE = return a cscape_output for autoplot() instead
@@ -798,79 +822,261 @@ When plotting, either drop index 1 or label it "initial conditions".
 
 > **Lambda is not populated by default** — computing it is expensive and the code leaves it
 > at zero. Enable it in `taxa_loop()` by setting `lambda_i <- lambda(ipm_pd_mat)`.
+> `autoplot(type = "lambda")` errors rather than drawing a flat line at zero if you forget.
 
 ---
 
 ## Working with results
 
+### What the output looks like
+
+A visual index of what C~scape produces. Each figure links to the section that documents
+the arguments behind it, so you can go from "I want that one" to the call that makes it.
+
+Every figure is built from the toy project in [Quick start](#quick-start) and regenerated
+by [`data-raw/make_readme_figures.R`](data-raw/make_readme_figures.R). The demography is
+fabricated, so the **trajectories mean nothing ecologically** — they show what the plots
+look like, not what a reef does.
+
+**The reef a project is built on.** Sites coloured by carrying capacity, sized by area,
+with larval connectivity drawn as arrows. Worth a look before committing to a long run.
+
+```r
+plot_scenario_reef(1010001, fpath, colour_by = "k", size_by = "area")
+```
+
+<img src="man/figures/reef_map.png" width="600" alt="Toy reef sites with connectivity">
+
+<sub>Arguments: [Visualising the reef itself](#visualising-the-reef-itself)</sub>
+
+**Cover by coral functional type.**
+
+```r
+autoplot(obj, by_ft = TRUE)
+```
+
+<img src="man/figures/cover_by_type.png" width="700" alt="Stacked coral cover by functional type">
+
+<sub>Arguments: [1. Single scenario](#1-single-scenario)</sub>
+
+**One panel per site**, when the reef-level mean hides what you need.
+
+```r
+autoplot(obj, by_site = TRUE)
+```
+
+<img src="man/figures/cover_by_site.png" width="700" alt="Coral cover per site">
+
+<sub>Arguments: [1. Single scenario](#1-single-scenario)</sub>
+
+**Comparing runs.** Any plot takes `compare =`; the legend distinguishes them. Here three
+stochastic replicates of the same disturbance sequence.
+
+```r
+reps <- list("Replicate 2" = obj_rep2, "Replicate 3" = obj_rep3)
+autoplot(obj_rep1, compare = reps)
+```
+
+<img src="man/figures/compare_replicates.png" width="700" alt="Three disturbance replicates compared">
+
+<sub>Arguments: [2. Comparing scenarios](#2-comparing-scenarios)</sub>
+
+**Deployment vs non-deployment areas** within one intervention run.
+
+```r
+autoplot(obj, split_intervention = TRUE, by_site = TRUE)
+```
+
+<img src="man/figures/intervention_split.png" width="750" alt="Deployment and non-deployment sub-areas">
+
+<sub>Arguments: [3. Intervention vs non-intervention](#3-intervention-vs-non-intervention-one-scenario)</sub>
+
+**Intervention minus counterfactual.** The counterfactual is auto-loaded from the
+scenario's `counterfactual` column.
+
+```r
+autoplot(obj, type = "cover_difference")
+```
+
+<img src="man/figures/cover_difference.png" width="600" alt="Total cover and difference from counterfactual">
+
+<sub>Arguments: [4. Counterfactual comparison](#4-counterfactual-comparison)</sub>
+
+**Heat tolerance classes**, intervention beside counterfactual — the selection signal the
+adaptation module produces.
+
+```r
+autoplot(obj, type = "thermal_tolerance", site_index = 1)
+```
+
+<img src="man/figures/thermal_tolerance.png" width="750" alt="Cover by heat tolerance class">
+
+<sub>Arguments: [4. Counterfactual comparison](#4-counterfactual-comparison)</sub>
+
+**Deployment sites vs the rest of the reef vs the counterfactual.** Deployment sites come
+from the scenario's `Reef_siteids`; the non-deployment line is the mean across every other
+site in the same run.
+
+```r
+autoplot(obj, type = "deployment_vs_non")
+```
+
+<img src="man/figures/deployment_vs_non.png" width="750" alt="Deployment vs non-deployment vs counterfactual">
+
+<sub>Arguments: [4. Counterfactual comparison](#4-counterfactual-comparison)</sub>
+
 ### Visualisation with `autoplot()`
 
-C~scape provides an S3 `autoplot()` method that produces `ggplot2` visualisations of a run's
-results directly. Load a saved run into a `cscape_output` object, or ask `run_cscape()` for
-one — then plot.
+C~scape provides an S3 `autoplot()` method returning `ggplot2` objects. Rather than a long
+list of named plot types, a plot is chosen by combining a **metric** with three
+**switches**:
+
+```r
+autoplot(obj,
+  type    = "cover",          # or "abundance", "thermal_tolerance", "lambda",
+                              #    "size_structure"
+  by_ft   = FALSE,            # break down by coral functional type
+  by_site = FALSE,            # one series per site, else mean across the reef
+  compare = NULL,             # another run, a named list of them, or "counterfactual"
+  split_intervention = FALSE  # split into deployment / non-deployment sub-areas
+)
+```
+
+Four arguments cover what would otherwise be two dozen plot names, and they combine
+freely: `by_ft + by_site + compare` gives a stacked-area grid faceted site × scenario.
+
+Get an object either from a run or from disk:
 
 ```r
 library(cscape)
 library(ggplot2)
 
-# Load a saved run
-obj <- load_cscape_output(
-  scenario_id = 11041201,
-  rep_index   = 1,
-  fpath       = fpath
-)
-
-# Or return the object directly from run_cscape() / run_cscape_batch()
+obj <- load_cscape_output(scenario_id = 11041201, rep_index = 1, fpath = fpath)
+# or
 obj <- run_cscape(11041201, fpath, rep_index = 1, return_object = TRUE)
+
+obj    # prints dimensions, sites, functional types — check before plotting
 ```
 
-`autoplot()` exposes eight plot types via the `type =` argument.
-
-**Single-scenario plots** — defaults show all functional types faceted and all sites
-overlaid. Narrow with `ft = <n>` or `site_index = <n>`.
+#### 1. Single scenario
 
 ```r
-autoplot(obj)                                # cover trajectory over time (default)
-autoplot(obj, type = "size_structure")       # colony size distribution at final year
-autoplot(obj, type = "lambda")               # population growth rate over time
+autoplot(obj)                                 # total cover, mean across the reef
+autoplot(obj, by_ft = TRUE)                   # per coral type, stacked
+autoplot(obj, by_ft = TRUE, stacked = FALSE)  # per coral type, one panel each
+autoplot(obj, by_site = TRUE)                 # cover per site
+autoplot(obj, by_ft = TRUE, by_site = TRUE)   # per coral type, per site
 
-autoplot(obj, ft = 3)                        # just corym_non_acro
-autoplot(obj, site_index = c(2, 5, 7))       # subset of sites
-autoplot(obj, type = "size_structure",       # size distribution at a specific year
-         ft = 1, year = 2050)
+autoplot(obj, type = "abundance")             # total colonies, all size classes
+autoplot(obj, type = "thermal_tolerance")     # cover stacked by heat tolerance class
+autoplot(obj, type = "lambda")                # population growth rate
+autoplot(obj, type = "size_structure")        # colony size distribution, final year
+autoplot(obj, type = "size_structure", year = 2050, by_ft = TRUE)
 ```
 
-**Intervention vs counterfactual** — five comparison plots take a second `cscape_output`
-via `cf =`, or auto-load one from the scenario's `counterfactual` column in
-`ScenarioID.xlsx`.
+#### 2. Comparing scenarios
 
-| `type` | What it shows |
-|--------|---------------|
-| `cover_vs_cf` | Per-site cover trajectories, intervention vs counterfactual, faceted by site |
-| `cover_difference` | Two panels: mean total cover overlay, and intervention − counterfactual difference |
-| `species` | Per-functional-type cover, intervention vs counterfactual, faceted by ft |
-| `deployment_vs_non` | Deployment area vs mean of non-deployment sites vs counterfactual, faceted by deployment site |
-| `thermal_tolerance` | Stacked-area breakdown by heat-tolerance class, intervention vs counterfactual, one site per call |
+Pass one run, or a **named** list — the names become the legend labels.
 
 ```r
-# Explicit counterfactual
-cf <- load_cscape_output(scenario_id = 11041200, rep_index = 1, fpath = fpath)
-autoplot(obj, cf = cf, type = "cover_vs_cf")
-autoplot(obj, cf = cf, type = "cover_difference")
-autoplot(obj, cf = cf, type = "species")
-autoplot(obj, cf = cf, type = "deployment_vs_non")
-autoplot(obj, cf = cf, type = "thermal_tolerance", site_index = 2)
+a <- load_cscape_output(11041201, rep_index = 1, fpath = fpath)
+b <- load_cscape_output(11041202, rep_index = 1, fpath = fpath)
+d <- load_cscape_output(11041203, rep_index = 1, fpath = fpath)
 
-# Or let autoplot auto-load the counterfactual from ScenarioID.xlsx
-autoplot(obj, type = "cover_vs_cf")
+ssp <- list("SSP2-4.5" = b, "SSP3-7.0" = d)
+
+autoplot(a, compare = ssp)                                # total cover
+autoplot(a, compare = ssp, by_ft = TRUE)                  # per coral type
+autoplot(a, compare = ssp, by_site = TRUE)                # per site
+autoplot(a, compare = ssp, by_ft = TRUE, by_site = TRUE)  # site × scenario grid
+autoplot(a, compare = ssp, type = "abundance")
+autoplot(a, compare = b)                                  # two runs, no list needed
 ```
 
-Sites and years are aligned across the two runs **by name** (not positional index), so
-runs with different site subsets or overlapping year ranges compare cleanly — the
-intersection is used.
+Set the focal run's label too, or it falls back to its scenario id:
 
-**Customising and saving.** `autoplot()` returns a standard `ggplot` object, so all normal
-customisation works.
+```r
+a$metadata$label <- "SSP1-2.6"
+```
+
+Replicates of one scenario compare exactly the same way:
+
+```r
+reps <- list("rep 3" = load_cscape_output(11041201, rep_index = 3, fpath = fpath),
+             "rep 5" = load_cscape_output(11041201, rep_index = 5, fpath = fpath))
+autoplot(a, compare = reps)
+```
+
+#### 3. Intervention vs non-intervention, one scenario
+
+Splits each series into the deployment and non-deployment sub-areas of every site. Only
+meaningful for a scenario that has an intervention.
+
+```r
+autoplot(obj, split_intervention = TRUE)                  # reef mean
+autoplot(obj, split_intervention = TRUE, by_site = TRUE)  # per site
+autoplot(obj, split_intervention = TRUE, by_ft = TRUE, stacked = FALSE)
+```
+
+#### 4. Counterfactual comparison
+
+These auto-load the paired run named in the scenario's `counterfactual` column of
+`ScenarioID.xlsx`. Populate that cell and run the counterfactual first.
+
+```r
+autoplot(obj, type = "cover_vs_cf")        # per-site intervention vs counterfactual
+autoplot(obj, type = "cover_difference")   # cover overlay + difference panel
+autoplot(obj, type = "species")            # per coral type, intervention vs CF
+autoplot(obj, type = "deployment_vs_non")  # deployment vs non-deployment vs CF
+autoplot(obj, type = "thermal_tolerance", site_index = 2)
+```
+
+`cover_vs_cf` and `species` are shorthand for switch combinations
+(`compare = "counterfactual", by_site = TRUE` and
+`compare = "counterfactual", by_ft = TRUE, stacked = FALSE`). `cover_difference` and
+`deployment_vs_non` are composite figures with their own layout.
+
+Any single-scenario plot also works against the counterfactual:
+
+```r
+autoplot(obj, compare = "counterfactual")
+autoplot(obj, compare = "counterfactual", by_site = TRUE)
+autoplot(obj, compare = "counterfactual", type = "abundance")
+```
+
+Name the counterfactual yourself when the column is empty:
+
+```r
+cf <- load_cscape_output(11041200, rep_index = 1, fpath = fpath)
+autoplot(obj, type = "cover_vs_cf", compare = cf)
+```
+
+`thermal_tolerance` sits in both groups, so it decides for itself: it compares when the
+scenario names a counterfactual that exists, and plots the single-scenario stack when it
+doesn't. `compare = FALSE` forces standalone.
+
+Sites and years are aligned across runs **by name**, not positional index, so runs with
+different site subsets or overlapping year ranges still compare cleanly — the intersection
+is used.
+
+#### Arguments
+
+| Argument | Default | Meaning |
+|----------|---------|---------|
+| `type` | `"cover"` | Metric: `cover`, `abundance`, `thermal_tolerance`, `lambda`, `size_structure`; or the counterfactual shorthands `cover_vs_cf`, `species`, `cover_difference`, `deployment_vs_non` |
+| `by_ft` | `FALSE` | Break down by coral functional type |
+| `by_site` | `FALSE` | One series per site, else mean across the reef |
+| `compare` | `NULL` | A `cscape_output`, a named list of them, `"counterfactual"`, or `FALSE` |
+| `split_intervention` | `FALSE` | Split into deployment / non-deployment sub-areas |
+| `site_index` | `NULL` (all) | Integer vector of sites to include |
+| `ft` | `NULL` (all) | Restrict to a single functional type |
+| `year` | last year | Only for `size_structure` |
+| `log_y` | `FALSE` | Log-scale the y-axis |
+| `stacked` | `TRUE` | Stacked areas when `by_ft = TRUE`; `FALSE` for one panel per type |
+
+#### Customising and saving
+
+Everything returns a plain `ggplot`.
 
 ```r
 autoplot(obj, type = "cover_difference") +
@@ -880,34 +1086,47 @@ autoplot(obj, type = "cover_difference") +
 ggsave(file.path(fpath, "plots", "cover_diff_11041201.png"),
        width = 12, height = 8, dpi = 150)
 
-# Full comparison set as a multi-page PDF
+# The counterfactual set as one PDF
 pdf(file.path(fpath, "plots", "scenario_11041201_comparison.pdf"),
     width = 14, height = 10)
-print(autoplot(obj, cf = cf, type = "cover_vs_cf"))
-print(autoplot(obj, cf = cf, type = "cover_difference"))
-print(autoplot(obj, cf = cf, type = "species"))
-print(autoplot(obj, cf = cf, type = "deployment_vs_non"))
+print(autoplot(obj, type = "cover_vs_cf"))
+print(autoplot(obj, type = "cover_difference"))
+print(autoplot(obj, type = "species"))
+print(autoplot(obj, type = "deployment_vs_non"))
 for (s in seq_len(obj$metadata$n_sites)) {
-  print(autoplot(obj, cf = cf, type = "thermal_tolerance", site_index = s))
+  print(autoplot(obj, type = "thermal_tolerance", site_index = s))
 }
 dev.off()
 ```
 
-**Argument summary:**
+The RStudio plot pane clips wide legends. Use `ggsave()` at a real width rather than
+resizing the pane.
 
-| Argument | Applies to | Default | Meaning |
-|----------|-----------|---------|---------|
-| `type` | all | `"cover"` | Which plot to produce |
-| `cf` | comparison types | auto-loaded from `ScenarioID.xlsx` | Counterfactual `cscape_output` |
-| `site_index` | all | `NULL` (all sites) | Integer or integer vector of sites to include |
-| `ft` | all | `NULL` (all fts faceted) | Single functional type index |
-| `intervention` | `cover` | `"both"` | `"non_deployment"`, `"deployment"`, or `"both"` |
-| `year` | `size_structure` | last year | Year to snapshot |
-| `log_y` | all | `FALSE` | Log-scale the y-axis |
+### Visualising the reef itself
+
+`plot_reef()` draws the model inputs — where the sites are, what they look like, and how
+larvae move between them. Use it to check a reef before running it.
+
+```r
+plot_scenario_reef(11041201, fpath)                      # reads both files from the sheet
+plot_scenario_reef(11041201, fpath, colour_by = "habitat")
+
+# Or name the files directly
+plot_reef(file.path(fpath, "data", "reef_sites.rds"),
+          connectivity = file.path(fpath, "data", "connectivity.rds"),
+          colour_by = "depth_med", size_by = "k")
+
+# Brooder connectivity only, thinned to the stronger paths
+plot_reef(spatial, conn, ft = 6, min_prob = 1e-3)
+```
+
+Connectivity edges are matched to sites **by name**, so a mismatch between the array
+dimnames and `reef_siteid` produces a warning naming how many edges were dropped rather
+than a silently wrong map.
 
 ### Working with the raw array
 
-If autoplot doesn't cover the shape you need, work with the array directly.
+If `autoplot()` doesn't cover the shape you need, work with the array directly.
 
 ```r
 out_array <- readRDS(file.path(fpath, "model_outputs",
@@ -946,18 +1165,9 @@ matplot(reps, type = "l", lty = 1, col = grey(0.7),
 lines(rowMeans(reps), lwd = 2)
 ```
 
-The replicate number is recoverable from the filename, or from
-`input_data$rep_index` in a `dry_run` result.
-
-**ADRIA export.** `export_for_adria()` converts an output array to the ADRIA indicator
-format; `quick_export_for_adria(scenario_id, fpath, draw)` does the load-and-convert in one
-step, and `validate_adria_export()` checks the result. Passing `export_adria = TRUE` to
-`run_cscape()` exports automatically after the run; ADRIA exports carry the same `_rep_N`
-suffix.
-
-> **TODO (pre-release):** the previous README documented `PostProcessing/` scripts for array
-> combination and NetCDF export. Confirm whether those still exist in the released repo, and
-> either restore that section or drop it.
+The replicate number is recoverable from the filename, or from `input_data$rep_index` in a
+`dry_run` result. For a quick visual instead, load each replicate and pass them to
+`autoplot(compare = ...)`.
 
 ---
 
@@ -995,10 +1205,10 @@ disturbance arrays, and used again by `save_outputs()` to build the `_rep_N` fil
 | IPM & demography | `create_ipm.R`, `ipm_pred.R`, `initialise_ipm.R`, `initialise_IPMpredict.R` | `create_ipm()`, `ipm_pred()`, `initialise_ipm_cached()`, `initialise_ipm_predict()` |
 | Disturbances | `dhw_mortality.R`, `cots_mortality.R` | `create_dhw()`, `cots_mortality()` |
 | Interventions | `intervention_setup.R` | `setup_coral_addition()`, `setup_cooling_shading()` |
-| Data I/O | `load_data.R`, `save_outputs.R`, `load_cscape_output.R` | `load_reef_spatial()`, `load_connectivity()`, `save_outputs()`, `export_for_adria()`, `load_cscape_output()` |
-| Visualisation | `autoplot.R` | `autoplot.cscape_output()`, `cscape_output()`, `print.cscape_output()`, `summary.cscape_output()` |
+| Data I/O | `load_data.R`, `save_outputs.R`, `load_cscape_output.R` | `load_reef_spatial()`, `load_connectivity()`, `save_outputs()`, `load_cscape_output()` |
+| Visualisation | `autoplot.R`, `plot_reef.R` | `autoplot.cscape_output()`, `cscape_output()`, `plot_reef()`, `plot_scenario_reef()` |
 | Utilities | `ancillary_functions.R`, `initialise_arrays.R` | `to_area()`, `to_diameter()`, `get_tcover()`, `parse_num_repeats()`, `check_scenario_columns()`, `initialise_arrays()` |
-| Example data | `simulate_reef.R` | `create_example_project()`, `create_simulated_reef_data()`, `create_connectivity_matrix()`, `create_temporal_file()` |
+| Example data | `simulate_reef.R`, `dummy_demography.R` | `create_example_project()`, `create_simulated_reef_data()`, `create_connectivity_matrix()`, `create_temporal_file()`, `build_dummy_demography()` |
 
 ---
 
@@ -1021,8 +1231,10 @@ disturbance arrays, and used again by `save_outputs()` to build the `_rep_N` fil
 | Analysis script finds no output files | Filenames now include `_rep_N`; update any glob built on the old pattern |
 | Very slow first run | IPM construction dominates; leave `use_cached_ipm = TRUE` so subsequent runs reuse the cache |
 | `unused argument (rep_index = ...)` | A stale copy of `annual_loop()` or `site_loop()` is loaded. Restart R and reload the package; check for duplicate definitions across files in `R/`. |
-| `autoplot()` errors with *"requires a counterfactual, and auto-load failed because ..."* | The comparison plot types (`cover_vs_cf`, `cover_difference`, `species`, `deployment_vs_non`, `thermal_tolerance`) need a counterfactual. Populate the `counterfactual` column in `ScenarioID.xlsx` and run that scenario, or pass `cf = <cscape_output>` explicitly. |
-| `autoplot()` reports *"no overlapping years"* or *"no overlapping sites"* | The intervention and counterfactual runs cover disjoint site names or year ranges. Check that both used the same spatial file and overlapping `Year_Start` / `Year_End`. |
+| `Lambda was not computed for this run` | Slot 107 is left at zero unless enabled in `taxa_loop()`. Turn it on and re-run before plotting it. |
+| `compare = "counterfactual" failed: ...` | The message names the cause: an empty `counterfactual` cell, a missing column, or a counterfactual run that hasn't been executed. Fix it, or pass `compare = <cscape_output>` explicitly. |
+| `autoplot()` reports *"no overlapping years"* or *"no overlapping sites"* | The runs cover disjoint site names or year ranges. Check they used the same spatial file and overlapping `Year_Start` / `Year_End`. |
+| Facet strip labels look truncated or identical | Long site names are trimmed to their distinguishing part. If two sites differ only by a shared suffix, the full names are kept and the strips may be wide. |
 
 ---
 
@@ -1038,7 +1250,7 @@ Please raise an issue on GitHub if you find a bug or would like to contribute an
 
 **Licence**
 
-MIT. See [`LICENSE`](LICENSE).
+GPL-3. See [`LICENSE`](LICENSE).
 
 **Acknowledgement**
 
