@@ -1,7 +1,7 @@
 # C~scape
 
 <!-- badges: start -->
-[![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
+[![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable)
 <!-- badges: end -->
 
 **A spatially-explicit coral metacommunity modelling framework.**
@@ -124,19 +124,19 @@ modify the model, branch from the latest release rather than committing to `mast
 
 ## Quick start
 
-The fastest way to get to know the model and the code is to build a toy reef (or use one of the pre-created ones) and do a test simulation. `create_example_project()` writes a
+The fastest way to get to know the model and the code is to build a dummy reef (or use one of the pre-created ones) and do a test simulation. `create_example_project()` writes a
 complete, self-contained project — directories, all generated inputs, and a
 `ScenarioID.xlsx` wired to them — that `run_cscape()` can be pointed straight at. This is the simplest way to make a start.
 
 ```r
 library(cscape)
 
-## 1. Build a toy project ----------------------------------------------------
+## 1. Build a dummy project ----------------------------------------------------
 # dummy_demography = TRUE fits throwaway growth/survival regressions so the
 # project runs with no external data. The rates are FAKE (!!!) — this is
 # for checking that the machinery works, not for doing science.
 fpath <- create_example_project(
-  path             = "D:/model_runs/00_ToyReef",   # a real folder, not tempdir()
+  path             = "D:/model_runs/00_DummyReef",   # a real folder, not tempdir()
   scenario         = "simple_4sites",              # or "simple_3sites", "complex_9sites"
   scenario_id      = 1010001,
   dummy_demography = TRUE                          # takes a few minutes: brms compiles Stan
@@ -268,7 +268,7 @@ reproducible six months later.
 
 C~scape needs **four** major inputs, all placed in `<fpath>/data/`.
 
-Three of the four can be generated for a toy reef with the builders below; the demography
+Three of the four can be generated for a dummy reef with the builders below; the demography
 files cannot (see [4. Demography files](#4-demography-files)).
 
 | Function | Produces |
@@ -833,7 +833,7 @@ When plotting, either drop index 1 or label it "initial conditions".
 A visual index of what C~scape produces. Each figure links to the section that documents
 the arguments behind it, so you can go from "I want that one" to the call that makes it.
 
-Every figure is built from the toy project in [Quick start](#quick-start) and regenerated
+Every figure is built from the dummy project in [Quick start](#quick-start) and regenerated
 by [`data-raw/make_readme_figures.R`](data-raw/make_readme_figures.R). The demography is
 fabricated, so the **trajectories mean nothing ecologically** — they show what the plots
 look like, not what a reef does.
@@ -845,7 +845,7 @@ with larval connectivity drawn as arrows. Worth a look before committing to a lo
 plot_scenario_reef(1010001, fpath, colour_by = "k", size_by = "area")
 ```
 
-<img src="man/figures/reef_map.png" width="600" alt="Toy reef sites with connectivity">
+<img src="man/figures/reef_map.png" width="600" alt="Dummy reef sites with connectivity">
 
 <sub>Arguments: [Visualising the reef itself](#visualising-the-reef-itself)</sub>
 
