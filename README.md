@@ -457,27 +457,44 @@ Column names are read case-sensitively. The whole header is validated when the s
 loaded, and a missing or mistyped column fails immediately with a message naming it —
 rather than silently reading as `NA` and surfacing much later.
 
-### Which columns does the code actually need?
+### Which columns does your sheet need?
 
-**Every column below must exist as a header**, or the sheet fails validation. Whether the
-*cell* needs a value is a separate question, and for a lot of them it doesn't.
+Validation runs when the sheet is read, before anything else happens. What it requires
+depends on **what the sheet asks for**, so a counterfactual doesn't have to carry empty
+intervention columns just to satisfy the check.
 
-**Always needed:** `ID`, `Region`, `Year_Start`, `Year_End`, `num_repeats`, `fts`,
-`init_cover`, `temp_growth`, `HeatToleranceGroups`, `HeatToleranceInit`, `Heritability`,
-`Plasticity`, `Spatial_file`, `Disturbance_file`, `Connectivity_file`, `Growth_Surv_file`.
-A counterfactual run needs these and nothing else — every intervention and fogging cell
-can be left blank.
+Two things are separate and worth keeping apart:
 
-**Needed only for a coral deployment:** `Reef_siteids`, `Deployment area`, `TotalCorals`,
-`species`, `species_proportions`, `Enhancement`, `InterventionYears_start`, `duration`,
-`frequency`. If `InterventionYears_start` is blank, no deployment is set up and the rest
-are ignored.
+- **The header must exist** for every column the run needs. An absent column reads as
+  `NULL`, not `NA`, so the code cannot tell "no value" from "no column".
+- **The cell can be blank.** A blank `InterventionYears_start` means no deployment; the
+  other intervention cells are then ignored.
 
-**Needed only for fogging:** `Fogging_sites`, `Fogging_start`, `Fogging_reducer`. All
-three must be filled or none — a partial set is treated as no fogging.
+#### Always required — 16 columns
 
-**Never read by the simulation** — these are yours, for keeping track of runs. Leave them
-blank if you like:
+Every run reads these, so they must be present whatever you are doing:
+
+`ID`, `num_repeats`, `temp_growth`, `Region`, `Year_Start`, `Year_End`, `init_cover`,
+`fts`, `HeatToleranceGroups`, `HeatToleranceInit`, `Heritability`, `Plasticity`,
+`Spatial_file`, `Connectivity_file`, `Disturbance_file`, `Growth_Surv_file`
+
+**A counterfactual run needs these and nothing else.** Every other column can be missing
+from the sheet entirely.
+
+#### Required only when you switch them on
+
+| Module | Switched on by | Then these are required |
+|--------|----------------|-------------------------|
+| Coral deployment | a value in `InterventionYears_start` | `Reef_siteids`, `Deployment area`, `TotalCorals`, `species`, `species_proportions`, `Enhancement`, `InterventionYears_start`, `duration`, `frequency` |
+| Fogging | a value in any of `Fogging_sites`, `Fogging_start`, `Fogging_reducer` | all three |
+
+The switch is a **cell**, not a header. A sheet that carries the intervention columns but
+leaves every cell blank is a counterfactual, and validates as one. Put a year in
+`InterventionYears_start` and the other eight columns become required.
+
+#### Never read by the simulation
+
+Keep them for your own records, or leave them out:
 
 | Field | Used by |
 |-------|---------|
@@ -485,7 +502,51 @@ blank if you like:
 | `Geometry_file` | nothing in the code; a pointer for mapping |
 | `counterfactual` | `autoplot()` only, to find the paired run. Never read during a simulation. |
 | `folder`, `Intervention` | copied into `input_data` and not used again |
-| `TradeOff` | **not functional.** `run_cscape()` writes `TradeOff`, `cscape_sim()` reads `input_data$trade_off` — the names don't match, so the value never arrives. |
+| `TradeOff` | **not functional.** The value is read from the sheet as `TradeOff` but `cscape_sim()` looks for `input_data$trade_off`, and the variable is unused either way. |
+
+#### What a failure looks like
+
+The error names every missing column at once, and says which module required it:
+
+```
+Error: ScenarioID.xlsx is missing 8 required column(s): `Reef_siteids`;
+`Deployment area`; `TotalCorals`; `species`; `species_proportions`;
+`Enhancement`; `duration`; `frequency`.
+Required because a coral deployment is configured (InterventionYears_start is set).
+```
+
+Near-misses are flagged rather than reported as simply absent, since a typo looks
+identical to a missing column otherwise:
+
+```
+Error: ScenarioID.xlsx is missing 1 required column(s):
+`num_repeats` (found `Num_Repeats` -- check case/spacing).
+```
+
+#### Checking a sheet without running anything
+
+```r
+scen <- readxl::read_excel(file.path(fpath, "ScenarioID.xlsx"), sheet = "ScenarioID")
+
+check_scenario_columns(scen)      # TRUE invisibly, or an error naming what is missing
+scenario_modules_active(scen)     # which modules the sheet switches on
+#> intervention      fogging
+#>         TRUE        FALSE
+```
+
+#### Adding a module
+
+The rules live in one table, `SCENARIO_MODULES`. A new module — rubble handling, cloud
+brightening — is an entry in it, and both the validator and
+`scenario_modules_active()` pick it up with no other change:
+
+```r
+SCENARIO_MODULES$rubble <- list(
+  label   = "rubble handling is configured",
+  trigger = "Rubble_start",
+  columns = c("Rubble_start", "Rubble_sites")
+)
+```
 
 ### Run identification
 
@@ -503,13 +564,14 @@ blank if you like:
 
 | Field | Description | Suggested default |
 |-------|-------------|-------------------|
-| `Region` | Region defining the fixed effect in the growth/survival regressions | `Offshore_Northern` / `Offshore_Central` / `Offshore_Southern` |
-| `Year_Start` | First simulated year | `2008` (GBR) |
-| `Year_End` | Last simulated year | `2100` |
-| `num_repeats` | Which stochastic replicate(s) of the temporal file to use (1–20). One row can now run several — see [Disturbance replicates](#disturbance-replicates-num_repeats) | `1`, or `1:20` for a full counterfactual |
-| `fts` | Functional types, `/`-separated. **Order must match `Growth_Surv_file`.** | `acro_table/acro_corym/...` |
+| `Region` | Must match a `Cluster` level in your demography files — that's the fixed effect the growth and survival regressions were fitted with. Check yours with `levels(as.factor(readRDS(<demog_file>)$growth_regression$data$Cluster))`. For the GBR offshore fits these are `Offshore_Northern`, `Offshore_Central`, `Offshore_Southern`. | |
+| `Year_Start` | First simulated year. Bounded by the year range of your disturbance file. | |
+| `Year_End` | Last simulated year | |
+| `num_repeats` | Which stochastic replicate(s) of the temporal file to use. One row can run several — see [Disturbance replicates](#disturbance-replicates-num_repeats) | `1` |
+| `fts` | Functional types, `/`-separated. **Order must match `Growth_Surv_file`.** | |
 | `init_cover` | Either per-functional-type cover as a proportion of carrying capacity, `_`-separated (`0.1_0.1_0.1_0.1_0.1`) — so `0.1` with `k = 50` starts that type at 5% cover — **or** the name of a CSV with a `reef_siteid` column and one column of raw % cover per coral type, in order | |
 | `temp_growth` | Whether to apply the `temp_growth` multipliers from the temporal file | |
+
 
 ### Selection for thermal tolerance
 
@@ -1218,7 +1280,9 @@ disturbance arrays, and used again by `save_outputs()` to build the `_rep_N` fil
 |---------|--------------------|
 | `ScenarioID.xlsx not found in fpath` | `fpath` must point at the *project* folder, not `data/` |
 | `Scenario id <n> not found` | The `ID` column in `ScenarioID.xlsx` doesn't contain that ID (check for text-vs-number formatting in Excel) |
-| `ScenarioID.xlsx is missing N required column(s)` | A header is absent or mistyped. The message names each one, and flags close matches differing only in case or spacing. Sheets still using `RCP` need it renamed to `num_repeats`. |
+| `ScenarioID.xlsx is missing N required column(s)` | A header is absent or mistyped. The message names each one, and flags close matches differing only in case or spacing. Sheets still using `RCP` need it renamed to `num_repeats`. See [Which columns does your sheet need?](#which-columns-does-your-sheet-need). |
+| `... Required because a coral deployment is configured` | The sheet sets `InterventionYears_start` but does not carry the nine deployment columns. Either add them, or clear that cell to make the run a counterfactual. |
+| `... Required because fogging is configured` | One or two fogging cells are filled. Fogging needs all three of `Fogging_sites`, `Fogging_start`, `Fogging_reducer`, or none. |
 | `Excel appears to have autoformatted this num_repeats cell as a TIME` | Typing `1:4` into an unformatted cell stores `1:04:00 AM`. Format the column as Text and retype, use `'1:4`, or use `1,2,3,4`. |
 | `num_repeats asked for replicate N but <file> only has M replicate(s)` | The spec names a replicate beyond dimension 3 of the disturbance file |
 | `rep_index must be a single replicate index` | `run_cscape()` runs one simulation; use `run_cscape_batch()` for several replicates |
