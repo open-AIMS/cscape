@@ -6,150 +6,108 @@
 \usage{
 \method{autoplot}{cscape_output}(
   object,
-  type = c("cover", "size_structure", "lambda", "cover_vs_cf", "cover_difference",
-    "species", "deployment_vs_non", "thermal_tolerance"),
-  cf = NULL,
+  type = c("cover", "abundance", "thermal_tolerance", "lambda", "size_structure",
+    "cover_vs_cf", "species", "cover_difference", "deployment_vs_non"),
+  by_ft = FALSE,
+  by_site = FALSE,
+  compare = NULL,
+  split_intervention = FALSE,
   site_index = NULL,
   ft = NULL,
-  all_fts = is.null(ft),
-  intervention = c("both", "non_deployment", "deployment"),
   year = NULL,
   log_y = FALSE,
+  stacked = TRUE,
   ...
 )
 }
 \arguments{
 \item{object}{A \code{cscape_output} object.}
 
-\item{type}{One of:
-\describe{
-\item{\code{"cover"} (default)}{Cover trajectory over time.}
-\item{\code{"size_structure"}}{Colony size distribution at one year.}
-\item{\code{"lambda"}}{Population growth rate over time.}
-\item{\code{"cover_vs_cf"}}{Per-site intervention vs counterfactual
-cover, faceted by site. Requires \code{cf}.}
-\item{\code{"cover_difference"}}{Total cover overlay plus a difference
-panel (intervention minus counterfactual). Requires \code{cf}.}
-\item{\code{"species"}}{Cover per functional type, intervention vs
-counterfactual, faceted by ft. Requires \code{cf}.}
-\item{\code{"deployment_vs_non"}}{Deployment area vs mean of
-non-deployment sites vs counterfactual, faceted by deployment site.
-Requires \code{cf}.}
-\item{\code{"thermal_tolerance"}}{Stacked-area breakdown by enhancement
-class, intervention vs counterfactual, for one site. Requires
-\code{cf}.}
-}}
+\item{type}{Which metric. One of \code{"cover"} (default),
+\code{"abundance"} (total colonies, summed over size classes),
+\code{"thermal_tolerance"} (cover stacked by heat tolerance class),
+\code{"lambda"} (population growth rate), or \code{"size_structure"}
+(colony size distribution at one year). Two composite comparison plots
+keep their own names because they aren't a metric x switch combination:
+\code{"cover_difference"} and \code{"deployment_vs_non"}.
 
-\item{cf}{A second \code{cscape_output} object to compare against
-(typically a counterfactual / no-intervention run). Ignored for
-single-scenario plot types. If \code{NULL} for a comparison type,
-\code{autoplot} attempts to load the counterfactual whose id is in
-the scenario's \code{counterfactual} column in ScenarioID.xlsx.}
+Two further names are shorthand for switch combinations against the
+counterfactual, kept because they read better at a call site:
+\code{"cover_vs_cf"} is \code{compare = "counterfactual", by_site = TRUE},
+and \code{"species"} is
+\code{compare = "counterfactual", by_ft = TRUE, stacked = FALSE}.}
 
-\item{site_index}{Integer, integer vector, or \code{NULL}. Which sites to
-plot. Default \code{NULL} shows all sites. For comparison types
-(\code{"cover_vs_cf"}), each site gets its own facet -- pass a vector to
-narrow when you have many sites, or leave \code{NULL} to show them all.}
+\item{by_ft}{Logical. Break the plot down by coral functional type. For a
+single run this stacks; when comparing runs it facets.}
 
-\item{ft}{Integer or \code{NULL}. Functional type index. Default \code{NULL}
-plots all functional types faceted. Pass a specific integer (e.g. \code{ft = 7})
-to plot only that one.}
+\item{by_site}{Logical. One series per site. \code{FALSE} (default) averages
+across sites, giving a reef-level mean.}
 
-\item{all_fts}{Logical. If \code{TRUE} (default), facet the plot across every
-functional type. Set \code{FALSE} together with a specific \code{ft} to
-show one ft only. Mirrors the \code{all_models} argument in bayesnec's
-autoplot, but defaulted to \code{TRUE} since C-scape scenarios typically
-have a small number of functional types worth seeing together.}
+\item{compare}{A second \code{cscape_output}, a list of them, or the string
+\code{"counterfactual"} to auto-load the paired run named in the
+\code{counterfactual} column of \code{ScenarioID.xlsx}. Name the list to
+control legend labels: \code{compare = list("SSP2-4.5" = obj2)}.
+\code{FALSE} forces a single-scenario plot for
+\code{type = "thermal_tolerance"}, which otherwise compares against the
+counterfactual whenever the scenario names one.}
 
-\item{intervention}{One of \code{"both"} (default), \code{"non_deployment"},
-or \code{"deployment"}.}
+\item{split_intervention}{Logical. Split each series into deployment and
+non-deployment sub-areas.}
 
-\item{year}{Integer or \code{NULL}. Only for \code{type = "size_structure"}.
-The year to snapshot; defaults to the last simulated year.}
+\item{site_index}{Integer vector or \code{NULL} (all sites).}
 
-\item{log_y}{Logical. Log-scale the y-axis (default \code{FALSE}).}
+\item{ft}{Integer or \code{NULL}. Restrict to one functional type. Implies
+\code{by_ft = FALSE}.}
 
-\item{...}{Additional arguments (currently ignored).}
+\item{year}{Integer. Only for \code{type = "size_structure"}; defaults to the
+last simulated year.}
+
+\item{log_y}{Logical. Log-scale the y-axis.}
+
+\item{stacked}{Logical. Use stacked areas when \code{by_ft = TRUE}. Set
+\code{FALSE} for lines with one panel per type.}
+
+\item{...}{Ignored.}
 }
 \value{
 A \code{\link[ggplot2]{ggplot}} object.
 }
 \description{
-Produces ggplot2-idiomatic default visualisations of C_scape simulation
-outputs. Currently supports three plot types: coral cover trajectories,
-colony size distributions at a specific year, and population growth rate
-(lambda) over time.
-}
-\details{
-The returned object is a standard \code{\link[ggplot2]{ggplot}} that can be
-further customised by adding any \code{+} layer.
+Produces ggplot2 visualisations of a C~scape run. The plot is chosen by
+combining a metric with three orthogonal switches rather than by picking
+from a long list of named plots.
 }
 \examples{
 \dontrun{
-# Run one scenario and get a cscape_output back
-obj <- run_cscape(scenario_id = 18, fpath = "C:/path/to/project",
-                  return_object = TRUE)
+obj <- run_cscape(11041201, fpath, rep_index = 1, return_object = TRUE)
 
-# Default: all functional types (faceted) x all sites (overlaid), both sub-areas
-autoplot(obj)
+## 1. Single scenario
+autoplot(obj)                                     # total cover, reef mean
+autoplot(obj, by_ft = TRUE)                       # stacked by coral type
+autoplot(obj, by_site = TRUE)                     # one line per site
+autoplot(obj, by_ft = TRUE, by_site = TRUE)       # both
+autoplot(obj, type = "abundance")                 # total colonies
+autoplot(obj, type = "thermal_tolerance")         # stacked by HT class
+autoplot(obj, type = "lambda")
 
-# All fts at a specific site
-autoplot(obj, site_index = 2)
+## 2. Multi-scenario -- legend distinguishes the runs
+ssp <- list("SSP1-2.6" = obj126, "SSP2-4.5" = obj245, "SSP3-7.0" = obj370)
+autoplot(obj126, compare = ssp[-1])
+autoplot(obj126, compare = ssp[-1], by_ft = TRUE, by_site = TRUE)
 
-# A single ft only, all sites overlaid
-autoplot(obj, ft = 7)                            # e_acro_table only
+## 3. Intervention vs non-intervention, one scenario
+autoplot(obj, split_intervention = TRUE, by_site = TRUE)
+autoplot(obj, split_intervention = TRUE, by_ft = TRUE, stacked = FALSE)
 
-# A single ft at a single site
-autoplot(obj, ft = 7, site_index = 2)
+## 4. Counterfactual
+autoplot(obj, compare = "counterfactual")
+autoplot(obj, compare = "counterfactual", by_site = TRUE)
+autoplot(obj, type = "cover_difference", compare = "counterfactual")
+autoplot(obj, type = "deployment_vs_non")
 
-# A single ft, deployment sub-area only
-autoplot(obj, ft = 7, intervention = "deployment")
-
-# All sites overlaid, non-deployment only
-autoplot(obj, site_index = NULL, intervention = "non_deployment")
-
-# Size structure at the final year (default)
-autoplot(obj, type = "size_structure", site_index = 2)
-
-# Size structure at an earlier year, log scale
-autoplot(obj, type = "size_structure", site_index = 2, year = 2030,
-         log_y = TRUE)
-
-# Population growth rate (lambda) at one site, or faceted across sites
-autoplot(obj, type = "lambda", site_index = 2)
-autoplot(obj, type = "lambda", site_index = NULL)
-
-# ── Counterfactual comparison ──────────────────────────────────────────
-# All comparison types need a counterfactual: pass one via cf =, or let
-# autoplot auto-load it from ScenarioID.xlsx's `counterfactual` column.
-cf_obj <- load_cscape_output(scenario_id = 999, fpath = fpath)
-
-# Per-site cover, intervention vs counterfactual (old plot a)
-autoplot(obj, cf = cf_obj, type = "cover_vs_cf")
-autoplot(obj, cf = cf_obj, type = "cover_vs_cf", site_index = c(2, 5, 7))
-
-# Total cover overlay + difference panel (old plot c)
-autoplot(obj, cf = cf_obj, type = "cover_difference")
-
-# Per-species cover, intervention vs counterfactual (old plot d)
-autoplot(obj, cf = cf_obj, type = "species")
-
-# Deployment area vs mean of non-deployment sites vs counterfactual
-# (old plot e). Deployment sites come from `Reef_siteids` in ScenarioID.
-autoplot(obj, cf = cf_obj, type = "deployment_vs_non")
-
-# Thermal tolerance breakdown at one site (old plot b) -- one site per call,
-# loop for multiple sites
-autoplot(obj, cf = cf_obj, type = "thermal_tolerance", site_index = 2)
-
-# Auto-load counterfactual from ScenarioID.xlsx
-autoplot(obj, type = "cover_vs_cf")
-autoplot(obj, type = "cover_difference")
-
-# Autoplot returns a ggplot -- customise further with + layers
-library(ggplot2)
-autoplot(obj) +
-  ggtitle("Helix Reef - MIROC6 SSP245 replicate 1") +
-  theme_bw()
+## thermal_tolerance compares if the scenario names a counterfactual,
+## and plots alone if it doesn't
+autoplot(obj, type = "thermal_tolerance", site_index = 2)
+autoplot(obj, type = "thermal_tolerance", compare = FALSE)   # force standalone
 }
 }
