@@ -29,8 +29,9 @@ create_temporal_file(
 
 \item{start_year, end_year}{Integer. Simulation bounds.}
 
-\item{n_replicates}{Integer. Stochastic replicates. The \code{RCP} column of
-\code{ScenarioID.xlsx} selects which one a run uses, so \code{RCP} must be \code{<=}
+\item{n_replicates}{Integer. Stochastic replicates — the size of dimension 3
+of each array. The \code{num_repeats} column of \code{ScenarioID.xlsx} selects which
+replicate(s) a run uses, so every index it names must be \code{<=}
 \code{n_replicates}.}
 
 \item{disturbance_types}{Character vector of length 7. Default

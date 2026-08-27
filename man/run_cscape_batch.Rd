@@ -15,7 +15,8 @@ run_cscape_batch(
   rubble_handle = FALSE,
   export_adria = FALSE,
   use_cached_ipm = TRUE,
-  dry_run = FALSE
+  dry_run = FALSE,
+  return_object = FALSE
 )
 }
 \arguments{
@@ -47,11 +48,20 @@ a quick single-replicate test run without editing the spreadsheet.}
 \code{InputData} list for every combination without running any
 simulation (always sequential, ignores \code{parallel}). Default
 \code{FALSE}.}
+
+\item{return_object}{Logical. If \code{TRUE}, return a named list of
+\code{\link{cscape_output}} objects (one per combination) instead of the
+invisible grid data frame. Sequential runs collect them in order;
+parallel runs collect the workers' return values. Ignored when
+\code{dry_run = TRUE}. Default \code{FALSE} preserves current behaviour.}
 }
 \value{
-Invisibly, a data frame of the \code{scenario}/\code{draw}/\code{rep}
-combinations that were run. When \code{dry_run = TRUE}, a named list of
-the assembled \code{InputData} lists is returned instead.
+By default (\code{return_object = FALSE}), invisibly a data frame of
+the \code{scenario}/\code{draw}/\code{rep} combinations that were run.
+When \code{dry_run = TRUE}, a named list of the assembled
+\code{InputData} lists. When \code{return_object = TRUE}, a named list of
+\code{\link{cscape_output}} objects (names are
+\code{scenario<id>_rep<r>[_draw<d>]}).
 }
 \description{
 Runs every combination of \code{scenarios} x \code{draws} x replicates,
@@ -84,6 +94,11 @@ run_cscape_batch(c(18, 19), "C:/path/to/project",
 
 # Override the spreadsheet: run replicates 1-4 for every scenario
 run_cscape_batch(c(18, 19), "C:/path/to/project", num_repeats = "1:4")
+
+# Return plottable objects
+results <- run_cscape_batch(c(18, 19), "C:/path/to/project",
+                             return_object = TRUE)
+autoplot(results$scenario18_rep1)
 
 # Dry run: inspect inputs for every combination, run nothing
 inputs <- run_cscape_batch(c(18, 19), "C:/path/to/project", dry_run = TRUE)

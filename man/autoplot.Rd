@@ -4,6 +4,5 @@
 \alias{autoplot}
 \title{Re-export of ggplot2's autoplot generic}
 \description{
-This makes \code{autoplot()} usable from cscape without users needing to
-attach ggplot2 first.
+Makes \code{autoplot()} usable from cscape without attaching ggplot2 first.
 }

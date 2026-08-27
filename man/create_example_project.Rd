@@ -11,6 +11,7 @@ create_example_project(
   start_year = 2020,
   end_year = 2050,
   n_replicates = 20,
+  num_repeats = 1,
   demography_files = NULL,
   dummy_demography = FALSE,
   dhw_years = seq(start_year + 5, end_year, by = 8),
@@ -33,6 +34,11 @@ create_example_project(
 \item{start_year, end_year}{Integer. Simulation bounds.}
 
 \item{n_replicates}{Integer. Replicates in the temporal file.}
+
+\item{num_repeats}{Which replicate(s) of the temporal file the generated
+scenario should run, written to the \code{num_repeats} column. Accepts a single
+number (\code{1}), a numeric vector (\code{c(1, 3, 5)}), or a spec string (\code{"1:4"},
+\code{"1,3,5"}). Every index must be \code{<=} \code{n_replicates}. Default \code{1}.}
 
 \item{demography_files}{Character vector of paths to the six
 \code{demog_inputs_*.rds} files, in the order of \code{\link[=cscape_coral_types]{cscape_coral_types()}}. Copied
@@ -86,5 +92,13 @@ fpath <- create_example_project(
 )
 
 run_cscape(scenario_id = 1010001, fpath = fpath)
+
+# A project whose scenario runs three replicates of the disturbance file
+fpath <- create_example_project(
+  path             = "D:/model_runs/00_ToyReef_reps",
+  num_repeats      = "1,3,5",
+  dummy_demography = TRUE
+)
+run_cscape_batch(1010001, fpath)   # three runs, one per replicate
 }
 }

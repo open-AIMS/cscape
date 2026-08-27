@@ -30,16 +30,21 @@ otherwise prediction fails at run time.}
 \item{n_mesh}{Integer. Number of IPM meshpoints. The simulation assumes 100.
 Anything else breaks the output array layout.}
 
-\item{diam_range}{Numeric \code{c(min, max)}. Colony diameter bounds, cm.}
+\item{diam_range}{Numeric \code{c(min, max)}. Colony diameter bounds, cm. Also
+sets the ceiling the growth model treats as its asymptote.}
 
-\item{n_colonies}{Integer. How many fake colonies to fit the regressions to.}
+\item{n_colonies}{Integer. How many fake colonies to fit the regressions to.
+More of them tightens the posterior around the hand-picked coefficients. It
+doesn't make those coefficients any less invented.}
 
-\item{chains, iter}{Passed to \code{\link[brms:brm]{brms::brm()}}. Small on purpose. These fits only
-need to exist and predict; convergence does not matter here.}
+\item{chains, iter}{Passed to \code{\link[brms:brm]{brms::brm()}}. Small on purpose: these fits only
+need to exist and predict, convergence isn't the point. Between them they
+set the number of draws (\code{chains * iter / 2}).}
 
 \item{share_fits}{Logical. \code{TRUE} (default) fits one growth and one survival
-model and reuses them for all six coral types, which is much quicker.
-\code{FALSE} fits each type separately.}
+model and reuses them for all six types, which is a lot quicker. \code{FALSE}
+refits per type, but from the same generative coefficients, so the types
+still only differ by sampling noise plus the constants table.}
 
 \item{seed}{Integer. Random seed.}
 }
@@ -54,6 +59,84 @@ Fits fake growth and survival regressions and writes six
 
 The demographic rates are made up. These files are for checking that a run
 completes. Do not read anything into the numbers.
+}
+
+\section{How the fake data is generated}{
+
+Size is carried as log area throughout, since coral growth is closer to
+multiplicative than additive. Areas are circles: \eqn{A = \pi (d/2)^2}. The
+mesh is \code{n_mesh} points spaced evenly in log area, which puts most of the
+resolution among small colonies where the demography actually moves. The
+default 1-200 cm range spans about 10.6 log units, giving \code{h.mesh} near
+0.107.
+
+Growth increments come from an asymptotic form: each year a colony closes a
+fixed fraction of the gap between its current size and the ceiling, so it
+grows fast when small and barely at all near the top.
+
+\deqn{\ln A_{t+1} = \ln A_t + 0.1125\,(\ln A_U - \ln A_t)
+      - 0.4\,U_b + \varepsilon, \quad \varepsilon \sim N(0, 0.35^2)}
+
+That's about 1.19 log units a year at 1 cm (roughly a doubling in diameter),
+0.31 at 50 cm, zero at the ceiling. Exposure costs up to 0.2 log units at
+the roughest sites. Increments aren't floored at zero, so big colonies shrink
+now and again, which is a crude stand-in for partial mortality and worth
+keeping.
+
+Survival is Bernoulli on a logit scale, dominated by size:
+
+\deqn{\mathrm{logit}(p) = -0.5 + 0.55\,(\ln A_t - \ln A_L)
+      - 1.2\,U_b + 0.02\,d}
+
+At mean exposure and depth that's roughly 34\\% annual survival at 1 cm, 87\\%
+at 10 cm, 97\\% at 50 cm, 99\\% at 200 cm. Going from the calmest site to the
+roughest multiplies the odds by about 0.58; 2 m to 15 m multiplies them by
+about 1.30. The steep juvenile end is the part that matters, since it's what
+makes settlement and the juvenile cap bite downstream.
+
+Both formulas include \code{depth_cont}, but only survival uses it to generate
+the response, so the growth model gets it as a null predictor and its
+coefficient should come out near zero.
+
+The residual SD of 0.35 isn't decoration. It's what \code{dpar = "sigma"}
+recovers, and it's why the IPM spreads colonies across neighbouring size
+classes instead of marching them along deterministically.
+}
+
+\section{Draws, fecundity and initial sizes}{
+
+brms throws away the first half of each chain, so the saved fits carry
+\code{chains * iter / 2} draws (1000 at the defaults). That's what
+\code{input_data$draw} indexes, and it caps the \code{draws} argument of
+\code{\link[=run_cscape_batch]{run_cscape_batch()}}.
+
+\code{fecundity_eggs} is \verb{[draws x meshpoints]}. Rows are draws, columns are size
+classes, which is the orientation \code{initialise_ipm_predict()} expects: column
+medians when \code{draw} is \code{NA}, \code{fecundity_eggs[draw, ]} otherwise. Colonies
+under 15 cm produce nothing, above it a flat 2 eggs per cm² of area, so
+about 350 eggs at 15 cm and 63,000 at 200 cm. Real fecundity scales with
+area too, but with a per-area rate that varies by size and species; this
+ignores that. Each cell gets a 5\\% multiplicative jitter so the draws aren't
+identical, which is far tighter than a real posterior, so draw-to-draw
+spread in a dummy run means nothing.
+
+\code{init_size} weights the mesh with a normal in diameter (mean 10 cm, SD 12)
+and normalises it to sum to 1. There's no Jacobian, and the mesh is uniform
+in log area rather than diameter, so it leans smaller than mean 10 suggests.
+Doesn't matter in practice since \code{initialise_populations()} rescales to a
+cover target and the shape relaxes within a few years, but it isn't the
+distribution those parameters literally describe.
+}
+
+\section{Telling the coral types apart}{
+
+With \code{share_fits = TRUE} all six types get the same growth and survival
+models, and everything separating them lives in the susceptibility table:
+tabular acroporids bleach and get eaten, massives hold up better and ignore
+cyclones, the brooder settles more readily and takes a higher juvenile cap.
+The orderings are the conventional ones. The values are invented. Real
+demography separates the types through the regressions as well, so expect a
+dummy run to understate how differently they behave.
 }
 
 \examples{

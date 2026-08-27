@@ -14,6 +14,7 @@ run_cscape(
   export_adria = FALSE,
   use_cached_ipm = TRUE,
   dry_run = FALSE,
+  return_object = FALSE,
   scenarios = NULL,
   write_interventions = TRUE
 )
@@ -52,6 +53,12 @@ cell, which must then name exactly one replicate -- use
 per-scenario \code{Interventions} file) but do not run the simulation.
 Useful for inspecting inputs before a long run. Default \code{FALSE}.}
 
+\item{return_object}{Logical. If \code{TRUE}, return a
+\code{\link{cscape_output}} object suitable for
+\code{\link{autoplot.cscape_output}} instead of the invisible
+\code{InputData} list. Ignored when \code{dry_run = TRUE}. Default
+\code{FALSE} preserves current behaviour.}
+
 \item{scenarios}{Optional data frame. A pre-loaded scenario table; if
 \code{NULL} (default) it is read from \code{fpath}. Used internally by
 \code{\link{run_cscape_batch}} to avoid re-reading the spreadsheet.}
@@ -63,8 +70,10 @@ Useful for inspecting inputs before a long run. Default \code{FALSE}.}
 process, since parallel replicates would otherwise race on the same file.}
 }
 \value{
-Invisibly, the \code{InputData} list used for the run. When
-\code{dry_run = TRUE} the list is returned visibly.
+When \code{return_object = FALSE} (default), invisibly the
+\code{InputData} list used for the run; when \code{dry_run = TRUE},
+the same list is returned visibly. When \code{return_object = TRUE},
+a \code{\link{cscape_output}} object.
 }
 \description{
 Reads the scenario definition from \code{ScenarioID.xlsx}, assembles the
@@ -81,6 +90,10 @@ run_cscape(18, "C:/path/to/project", draw = 5, export_adria = TRUE)
 
 # A specific replicate of the disturbance file
 run_cscape(18, "C:/path/to/project", rep_index = 3)
+
+# Get a plottable object back
+obj <- run_cscape(18, "C:/path/to/project", return_object = TRUE)
+autoplot(obj)
 
 # Inspect the assembled inputs without running the simulation
 str(run_cscape(18, "C:/path/to/project", dry_run = TRUE))

@@ -21,7 +21,6 @@ Useful links:
 
 Authors:
 \itemize{
-  \item Anna Cresswell \email{a.cresswell@aims.gov.au}
   \item Vanessa Haller \email{v.haller@aims.gov.au}
   \item Juan Ortiz \email{j.ortiz@aims.gov.au}
   \item Manuel Gonzalez-Rivero \email{M.GonzalezRivero@aims.gov.au}
@@ -29,12 +28,12 @@ Authors:
   \item Diego Barneche \email{d.barneche@aims.gov.au}
   \item Justin Moore \email{j.moore@aims.gov.au}
   \item Osayande Pascal Omondiagbe \email{p.omondiagbe@aims.gov.au}
+  \item Carolina Castro-Sanguino \email{C.CastroSanguino@aims.gov.au}
+  \item Daphne Oh \email{d.oh@aims.gov.au}
 }
 
 Other contributors:
 \itemize{
-  \item Carolina Castro Sanguino \email{C.CastroSanguino@aims.gov.au} [contributor]
-  \item Daphne Oh \email{d.oh@aims.gov.au} [contributor]
   \item Australian Institute of Marine Science [copyright holder]
 }
 
