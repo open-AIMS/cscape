@@ -2,9 +2,8 @@
 ## run_cscape.R
 ## Programmatic entry points for running C_scape simulations.
 ##
-##
 ##   draws = NA,        parallel = FALSE   -> single
-##   draws = <vec>,     parallel = TRUE    -> parallel draws
+##   draws = <vec>,     parallel = FALSE   -> draws sequentially
 ##   draws = NA,        parallel = TRUE    -> batch (scenarios in parallel)
 ##   draws = <vec>,     parallel = TRUE    -> full scenario x draw grid
 ##
@@ -15,9 +14,14 @@
 ## When `return_object = TRUE`, run_cscape() and run_cscape_batch() return
 ## cscape_output S3 object(s) suitable for autoplot(); default FALSE preserves
 ## existing invisible return values.
+##
+## Columns that only matter for an intervention or for fogging are read with
+## scenario_value(), which yields NA when the column is absent. That lets a
+## counterfactual sheet carry only the required columns -- see
+## check_scenario_columns() and SCENARIO_MODULES in scenario_schema.R.
 ## =============================================================================
 
-# ── internal: validate a project directory ───────────────────────────────────
+# -- internal: validate a project directory ----------------------------------
 #' @keywords internal
 #' @noRd
 validate_fpath <- function(fpath) {
@@ -34,7 +38,7 @@ validate_fpath <- function(fpath) {
   invisible(TRUE)
 }
 
-# ── internal: read the scenario definition table ─────────────────────────────
+# -- internal: read the scenario definition table ----------------------------
 #' @keywords internal
 #' @importFrom readxl read_excel
 #' @noRd
@@ -47,6 +51,7 @@ load_scenario_table <- function(fpath) {
   )
   # `table$<name>` is case-sensitive and does no partial matching on a tibble,
   # so a mistyped header would silently read as NULL. Check the lot up front.
+  # The required set grows if the sheet switches on an intervention or fogging.
   check_scenario_columns(table)
   table
 }
@@ -63,7 +68,7 @@ scenario_replicates <- function(scenarios, scenario_id, num_repeats = NULL) {
   parse_num_repeats(spec, scenario_id = scenario_id)
 }
 
-# ── internal: create the per-scenario juvenile-cap log file ──────────────────
+# -- internal: create the per-scenario juvenile-cap log file ------------------
 #' @keywords internal
 #' @noRd
 # One file per scenario/replicate/draw: parallel workers appending to a shared
@@ -103,15 +108,25 @@ write_scenario_interventions <- function(scenarios, scenario_id, fpath) {
   demog <- strsplit(as.character(scenarios$Growth_Surv_file[sel]), split = "/")[[1]]
   
   ## --- Coral deployment ---
-  Deployment_Sites <- strsplit(as.character(scenarios$Reef_siteids[sel]), split = "/")[[1]]
-  Deployment_area  <- scenarios$`Deployment area`[sel]
-  Year_start       <- scenarios$InterventionYears_start[sel]
-  Duration         <- scenarios$duration[sel]
-  Frequency        <- scenarios$frequency[sel]
-  Enhancement      <- scenarios$Enhancement[sel]
-  Species          <- as.numeric(strsplit(as.character(scenarios$species[sel]), split = "_")[[1]])
-  Proportions      <- as.numeric(strsplit(as.character(scenarios$species_proportions[sel]), split = "_")[[1]])
-  TotalCorals      <- scenarios$TotalCorals[sel]
+  ## scenario_value() rather than `scenarios$X[sel]`: a missing column returns
+  ## NULL, which then breaks strsplit() or silently drops a list element. NA is
+  ## what the is.na() guards below already expect.
+  Deployment_Sites <- strsplit(
+    as.character(scenario_value(scenarios, "Reef_siteids", sel)), split = "/"
+  )[[1]]
+  Deployment_area  <- scenario_value(scenarios, "Deployment area", sel)
+  Year_start       <- scenario_value(scenarios, "InterventionYears_start", sel)
+  Duration         <- scenario_value(scenarios, "duration", sel)
+  Frequency        <- scenario_value(scenarios, "frequency", sel)
+  Enhancement      <- scenario_value(scenarios, "Enhancement", sel)
+  Species          <- as.numeric(strsplit(
+    as.character(scenario_value(scenarios, "species", sel)), split = "_"
+  )[[1]])
+  Proportions      <- as.numeric(strsplit(
+    as.character(scenario_value(scenarios, "species_proportions", sel)),
+    split = "_"
+  )[[1]])
+  TotalCorals      <- scenario_value(scenarios, "TotalCorals", sel)
   
   if (!is.na(Year_start)) {
     if (!is.na(Deployment_area)) {
@@ -135,9 +150,9 @@ write_scenario_interventions <- function(scenarios, scenario_id, fpath) {
   }
   
   ## --- Fogging / cooling-shading ---
-  Reducer <- scenarios$Fogging_reducer[sel]
-  Sites   <- scenarios$Fogging_sites[sel]
-  Start   <- scenarios$Fogging_start[sel]
+  Reducer <- scenario_value(scenarios, "Fogging_reducer", sel)
+  Sites   <- scenario_value(scenarios, "Fogging_sites", sel)
+  Start   <- scenario_value(scenarios, "Fogging_start", sel)
   
   if (!is.na(Sites) && Sites == "ALL") {
     reef_spatial <- readRDS(file.path(fpath, "data", scenarios$Spatial_file[sel]))
@@ -189,15 +204,17 @@ build_scenario_input <- function(scenarios, scenario_id, fpath, log_file,
   }
   
   ## --- Assemble InputData ---
+  ## Required columns are read directly; the rest go through scenario_value()
+  ## so an absent column yields NA rather than dropping the list element.
   list(
     rootdir_data       = fpath,
     scenario_id        = scenario_id,
     region             = scenarios$Region[sel],
-    simulation_name    = scenarios$folder[sel],
+    simulation_name    = scenario_value(scenarios, "folder", sel),
     draw               = draw,
     cyclone_rep        = cyclone_rep,
     rep_index          = as.integer(rep_index),
-    intervention       = scenarios$Intervention[sel],
+    intervention       = scenario_value(scenarios, "Intervention", sel),
     sites              = TRUE,
     year_start         = scenarios$Year_Start[sel],
     year_end           = scenarios$Year_End[sel],
@@ -208,13 +225,13 @@ build_scenario_input <- function(scenarios, scenario_id, fpath, log_file,
     heritability       = scenarios$Heritability[sel],
     plasticity         = scenarios$Plasticity[sel],
     output             = TRUE,
-    TradeOff           = scenarios$TradeOff[sel],
-    dhw_enhance        = as.numeric(scenarios$Enhancement[sel]),
+    TradeOff           = scenario_value(scenarios, "TradeOff", sel),
+    dhw_enhance        = as.numeric(scenario_value(scenarios, "Enhancement", sel)),
     spatial_file       = scenarios$Spatial_file[sel],
     connectivity_file  = scenarios$Connectivity_file[sel],
     disturbance_file   = scenarios$Disturbance_file[sel],
     growth_surv_file   = strsplit(scenarios$Growth_Surv_file[sel], split = "/")[[1]],
-    intervened_sites   = scenarios$Reef_siteids[sel],
+    intervened_sites   = scenario_value(scenarios, "Reef_siteids", sel),
     log_file           = log_file,
     use_cached_ipm     = use_cached_ipm,
     temp_growth_switch = temp_growth_switch
@@ -276,8 +293,8 @@ build_scenario_input <- function(scenarios, scenario_id, fpath, log_file,
 #' # One scenario, mean demography
 #' run_cscape(scenario_id = 18, fpath = "C:/path/to/project")
 #'
-#' # One scenario, a specific posterior draw, exporting for ADRIA
-#' run_cscape(18, "C:/path/to/project", draw = 5, export_adria = TRUE)
+#' # One scenario, a specific posterior draw
+#' run_cscape(18, "C:/path/to/project", draw = 5)
 #'
 #' # A specific replicate of the disturbance file
 #' run_cscape(18, "C:/path/to/project", rep_index = 3)
@@ -382,7 +399,7 @@ run_cscape <- function(scenario_id, fpath,
 #'
 #' \describe{
 #'   \item{single}{\code{draws = NA, parallel = FALSE}}
-#'   \item{parallel draws}{\code{draws = <vector>, parallel = TRUE}}
+#'   \item{draws sequentially}{\code{draws = <vector>, parallel = FALSE}}
 #'   \item{batch (scenarios)}{\code{draws = NA, parallel = TRUE}}
 #'   \item{full grid}{\code{draws = <vector>, parallel = TRUE}}
 #' }
