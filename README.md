@@ -114,7 +114,7 @@ The repository is `c-scape`; the installed package is `cscape`.
   `matrixStats`, `data.table` and `dplyr`. Parallel runs additionally need `foreach` and
   `doParallel`.
 
-Documentation: <https://open-aims.github.io/c-scape/> · Bugs:
+Documentation: <https://github.com/open-AIMS/c-scape> · Bugs:
 <https://github.com/open-AIMS/c-scape/issues>
 
 Check the repository's **Releases** for the most recent tagged version. If you plan to
