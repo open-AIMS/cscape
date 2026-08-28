@@ -1306,7 +1306,11 @@ disturbance arrays, and used again by `save_outputs()` to build the `_rep_N` fil
 
 **Citation**
 
-> **TODO (pre-release):**
+Cresswell, A. K., V. Haller-Bull, M. Gonzalez-Rivero, J. P. Gilmour, Y.-M. Bozec, D. R. Barneche, B. Robson, K. R. N. Anthony, C. Doropoulos, C. Roelfsema, M. Lyons, P. J. Mumby, S. Condie, V. Lago, and J.-C. Ortiz. 2024. Capturing fine-scale coral dynamics with a metacommunity modelling framework. Scientific Reports 14:24733. Capturing fine-scale coral dynamics with a metacommunity modelling framework
+ 
+ 
+ 
+Cresswell, A. K., V. Haller-Bull, M. G. Rivero, J. P. Gilmour, Y.-M. Bozec, A. Adam, M. Alvarez-Noriega, K. Anthony, C. J. Ani, M.-M. Baker, D. R. Barneche, D. Burn, Castro-Sanguino, K. A. Crossman, C. Doropoulos, K. Fabricius, R. Ferrari, S. Gordon, M. Lechene, J. Moore, P. Mumby, S. Noonan, P. Omondiagbe, Puotinen, Marji, B. Robson, R. Salguero-Gomez, M. Toor, and J. C. Ortiz. 2026. Multi-scale collapse of coral cover under climate change. EcoEvoRxiv. https://ecoevorxiv.org/repository/view/12494/
 
 **Support and contributions**
 

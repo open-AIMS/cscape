@@ -1,0 +1,73 @@
+## inst/CITATION
+##
+## Returned by citation("cscape"). Keep in step with the Citation section of
+## README.md -- the two are separate files and neither generates the other.
+
+citHeader("To cite C~scape in publications, use the model description. Work at
+reef-network scale should cite the preprint as well.")
+
+bibentry(
+  bibtype = "Article",
+  title   = "Capturing fine-scale coral dynamics with a metacommunity modelling framework",
+  author  = c(
+    person("Anna K.", "Cresswell"),
+    person("Vanessa", "Haller-Bull"),
+    person("Manuel", "Gonzalez-Rivero"),
+    person("James P.", "Gilmour"),
+    person("Yves-Marie", "Bozec"),
+    person("Diego R.", "Barneche"),
+    person("Barbara", "Robson"),
+    person("Kenneth R. N.", "Anthony"),
+    person("Christopher", "Doropoulos"),
+    person("Chris", "Roelfsema"),
+    person("Mitchell", "Lyons"),
+    person("Peter J.", "Mumby"),
+    person("Scott", "Condie"),
+    person("Veronique", "Lago"),
+    person("Juan-Carlos", "Ortiz")
+  ),
+  journal = "Scientific Reports",
+  year    = 2024,
+  volume  = 14,
+  pages   = "24733",
+  doi     = "10.1038/s41598-024-75622-8"
+)
+
+bibentry(
+  bibtype = "Misc",
+  title   = "Multi-scale collapse of coral cover under climate change",
+  author  = c(
+    person("Anna K.", "Cresswell"),
+    person("Vanessa", "Haller-Bull"),
+    person("Manuel", "Gonzalez-Rivero"),
+    person("James P.", "Gilmour"),
+    person("Yves-Marie", "Bozec"),
+    person("Arne", "Adam"),
+    person("Mariana", "Alvarez-Noriega"),
+    person("Kenneth", "Anthony"),
+    person("Chinenye J.", "Ani"),
+    person("Marie-Michele", "Baker"),
+    person("Diego R.", "Barneche"),
+    person("Deborah", "Burn"),
+    person("Carolina", "Castro-Sanguino"),
+    person("Kim A.", "Crossman"),
+    person("Christopher", "Doropoulos"),
+    person("Katharina", "Fabricius"),
+    person("Renata", "Ferrari"),
+    person("Sophie", "Gordon"),
+    person("Marine", "Lechene"),
+    person("Jessica", "Moore"),
+    person("Peter", "Mumby"),
+    person("Sam", "Noonan"),
+    person("osayande Pascal", "Omondiagbe"),
+    person("Marji", "Puotinen"),
+    person("Barbara", "Robson"),
+    person("Roberto", "Salguero-Gomez"),
+    person("Manoj", "Toor"),
+    person("Juan-Carlos", "Ortiz")
+  ),
+  year         = 2026,
+  howpublished = "EcoEvoRxiv preprint",
+  url          = "https://ecoevorxiv.org/repository/view/12494/",
+  note         = "Preprint, under review"
+)
