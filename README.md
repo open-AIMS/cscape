@@ -709,11 +709,6 @@ run_cscape_batch(11041201, fpath, draws = 1:100, parallel = TRUE, n_cores = 8)
 
 Each output is named for both: `Array_scenario_11041201_rep_3_draw_57.rds`.
 
-> ⚠️ **Excel will mangle `1:4` unless the cell is text.** Typing `1:4` into an unformatted
-> cell makes Excel store `1:04:00 AM`. Format the `num_repeats` column as **Text** before
-> typing, prefix the value with an apostrophe (`'1:4`), or use a comma list (`1,2,3,4`),
-> which Excel never touches. C~scape detects a time-formatted cell and tells you how to fix
-> it rather than failing obscurely.
 
 Replicates are independent, so they parallelise well — see
 [Batches, draws and replicates](#batches-draws-and-replicates).
