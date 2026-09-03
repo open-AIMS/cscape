@@ -1,4 +1,4 @@
-# C\~scape manual
+# C\~scape
 
 C\~scape is a spatially explicit coral metacommunity model. It combines
 size-structured coral demography with environmental variation within and between
