@@ -488,6 +488,8 @@ from the sheet entirely.
 | Coral deployment | a value in `InterventionYears_start` | `Reef_siteids`, `Deployment area`, `TotalCorals`, `species`, `species_proportions`, `Enhancement`, `InterventionYears_start`, `duration`, `frequency` |
 | Fogging | a value in any of `Fogging_sites`, `Fogging_start`, `Fogging_reducer` | all three |
 
+`Deployment_density` is optional even for a configured deployment — absent or blank means 1.5 corals per m² of available space.
+
 The switch is a **cell**, not a header. A sheet that carries the intervention columns but
 leaves every cell blank is a counterfactual, and validates as one. Put a year in
 `InterventionYears_start` and the other eight columns become required.
@@ -613,6 +615,7 @@ SCENARIO_MODULES$rubble <- list(
 | `Fogging_sites` | Sites where fogging occurs, `/`-separated, or `ALL` |
 | `Fogging_start` | Year fogging begins |
 | `Fogging_reducer` | Proportional reduction in bleaching mortality due to fogging |
+| `Deployment_density` | Corals per m² of *available* space a deployment site can accept. Caps the deployment — the model plants the smaller of `TotalCorals` and what this density allows. Optional: omit the column or leave the cell blank for the default of `1.5`. |
 
 If `InterventionYears_start` is `NA`, no coral addition is set up. If it is set but
 `Deployment area` is `NA`, the model expects a pre-built

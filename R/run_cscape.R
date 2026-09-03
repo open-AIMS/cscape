@@ -127,14 +127,21 @@ write_scenario_interventions <- function(scenarios, scenario_id, fpath) {
     split = "_"
   )[[1]])
   TotalCorals      <- scenario_value(scenarios, "TotalCorals", sel)
+  ## Optional: corals per m2 of available space. An absent column or a
+  ## blank cell leaves setup_coral_addition() on its 1.5 default, so
+  ## existing sheets are unaffected.
+  Density          <- scenario_value(scenarios, "Deployment_density", sel)
   
   if (!is.na(Year_start)) {
     if (!is.na(Deployment_area)) {
-      CoralAddition <- setup_coral_addition(
+      ## Only pass deployment_density when available hence default to 1.5.
+      dens_args <- if (is.na(Density)) list() else
+        list(deployment_density = Density)
+      CoralAddition <- do.call(setup_coral_addition, c(list(
         Deployment_Sites, Deployment_area, TotalCorals, Year_start,
         Duration, Frequency, Enhancement, Species, Proportions,
         scenario_id, fpath, demog
-      )
+      ), dens_args))
     } else {
       CoralAddition <- readRDS(
         file.path(fpath, "data", paste0("CoralAddition", scenario_id, ".RDS"))
@@ -232,6 +239,13 @@ build_scenario_input <- function(scenarios, scenario_id, fpath, log_file,
     disturbance_file   = scenarios$Disturbance_file[sel],
     growth_surv_file   = strsplit(scenarios$Growth_Surv_file[sel], split = "/")[[1]],
     intervened_sites   = scenario_value(scenarios, "Reef_siteids", sel),
+    ## Reported for the record. setup_coral_addition() has already used it;
+    ## resolving the default here means the dump shows the value actually
+    ## applied rather than NA.
+    deployment_density = {
+      d <- scenario_value(scenarios, "Deployment_density", sel)
+      if (is.na(d)) DEPLOYMENT_DENSITY_DEFAULT else d
+    },
     log_file           = log_file,
     use_cached_ipm     = use_cached_ipm,
     temp_growth_switch = temp_growth_switch
