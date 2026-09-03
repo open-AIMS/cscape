@@ -27,7 +27,7 @@ remaining 10% were partitioned to any sites within a 1 km radius of the release 
 (Doropoulos et al. 2015, Sartori et al. 2025).
 
 Following approaches in previous work (Cresswell et al. 2024, Bozec et al. 2025), we
-linked the fine-scale C~scape modelling to larger GBR-wide modelling (ReefMod-GBR
+linked the fine-scale C\~scape modelling to larger GBR-wide modelling (ReefMod-GBR
 (Bozec et al. 2022, 2025). While some reefs may be considered as isolated systems, we
 assumed that the reef clusters modelled in the present study receive coral larvae
 supplied from reefs outside the modelled domain given the high connectivity across
@@ -36,13 +36,13 @@ Therefore, for the simulations presented here, the ReefMod-GBR model (Bozec et a
 2025) was run in parallel, with the same environmental forcings (i.e. same thermal
 stress and cyclones), for 3,806 reefs across the Great Barrier Reef. From these
 simulations, we extracted the predicted number of larvae arriving to each reef modelled
-by C~scape , retaining only the larvae coming from reefs external to the modelled
-cluster. These ‘external larvae’ were distributed to C~scape reef sites proportionally
+by C\~scape , retaining only the larvae coming from reefs external to the modelled
+cluster. These ‘external larvae’ were distributed to C\~scape reef sites proportionally
 based on the total site area, i.e., larger sites received more larvae. In the same way as
 for larvae arising from within the cluster, these external larvae settled on the reef with a
 probability dependent on their coral type (Table S1) and then were governed by the IPMs
 and the conditions at the site they were assigned to.
-As an example, when applying C~scape to Great Barrier Reef case studies we took the
+As an example, when applying C\~scape to Great Barrier Reef case studies we took the
 following steps:
 
 Step 1
@@ -119,7 +119,7 @@ was 150% of the number of larvae released from any one site, and this might be a
 collection point for larvae from many sites.
 For the simulations in this study, we averaged connectivity matrices across the
 spawning nights. We used data from three different years and cycled through these
-years in the C~scape simulations, except for the Lizard Island cluster. Due to extremely
+years in the C\~scape simulations, except for the Lizard Island cluster. Due to extremely
 low connectivity in two of the three years for this cluster, we used only the 2016 matrix
 for Lizard Island.
 

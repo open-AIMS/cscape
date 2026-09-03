@@ -1,23 +1,23 @@
 # Model overview
 
-*What C~scape is, and how a reef is divided into sites.*
+*What C\~scape is, and how a reef is divided into sites.*
 
 ## Overview
 
-The C~scape metacommunity modelling framework 44, combines coral demography
+The C\~scape metacommunity modelling framework 44, combines coral demography
 with heterogenous environmental conditions within and between reefs to simulate
 spatially explicit coral metacommunity dynamics (Figure 1).
 
-![Schematic representation of the C~scape modelling framework](images/fig-002-002.png)
+![Schematic representation of the C\~scape modelling framework](images/fig-002-002.png)
 
-***Figure 1.*** *Schematic representation of the C~scape modelling framework. C~scape is applied to a reef or cluster of reefs. A reef is divided into multiple spatial units referred to as ‘sites’. A ‘population’ for each distinct coral type is modelled discretely at each site. Populations are connected as metapopulations with a connectivity matrix describing the probability of coral larvae moving among sites. Intrinsic population growth rates are determined for each coral type from integral projection models (IPMs) that describe the coral life cycle, enabling the projection of changes in each population of corals over an annual period from time t to time t+1. The IPMs contain discrete life states for coral eggs, larvae and settlers, as well as a continuous state across the size range of each coral type captured by 100 size classes. Sites have different depths, influencing the populations' exposure to temperature stress. Sites are assigned a value for the ‘coral habitat’, which specifies the maximum percentage total coral cover in a site; this value modulates community growth as the maximum is approached. Acute disturbances (temperature stress, cyclones and crown-of-thorns starfish outbreaks) affect coral populations by killing individuals as function of disturbance intensity.*
+***Figure 1.*** *Schematic representation of the C\~scape modelling framework. C\~scape is applied to a reef or cluster of reefs. A reef is divided into multiple spatial units referred to as ‘sites’. A ‘population’ for each distinct coral type is modelled discretely at each site. Populations are connected as metapopulations with a connectivity matrix describing the probability of coral larvae moving among sites. Intrinsic population growth rates are determined for each coral type from integral projection models (IPMs) that describe the coral life cycle, enabling the projection of changes in each population of corals over an annual period from time t to time t+1. The IPMs contain discrete life states for coral eggs, larvae and settlers, as well as a continuous state across the size range of each coral type captured by 100 size classes. Sites have different depths, influencing the populations' exposure to temperature stress. Sites are assigned a value for the ‘coral habitat’, which specifies the maximum percentage total coral cover in a site; this value modulates community growth as the maximum is approached. Acute disturbances (temperature stress, cyclones and crown-of-thorns starfish outbreaks) affect coral populations by killing individuals as function of disturbance intensity.*
 
 competition for space as a resource. (g) Disturbance-mortality functions are used to simulate site-specific
 disturbance regimes, (h) fine-scale hydrodynamic and particle tracking modelling allows simulation of larvae
 dispersal and links populations to metapopulations. (i) metacommunity trajectories are projected under
 different disturbance scenarios or climate futures.
 
-The C~scape modelling framework combines coral demography with information on the
+The C\~scape modelling framework combines coral demography with information on the
 major processes that vary spatially within reefs and influence coral population growth and
 mortality to simulate coral metacommunity dynamics (Figure 1).
 
@@ -27,9 +27,9 @@ mortality to simulate coral metacommunity dynamics (Figure 1).
 
 ## Spatial units
 
-C~scape partitions reefs into numerous spatial units which form a mosaic of ‘site’
+C\~scape partitions reefs into numerous spatial units which form a mosaic of ‘site’
 polygons. This partitioning is informed by high resolution maps of reef geomorphic
-zonation and bathymetry (but users of C~scape could develop other approaches to
+zonation and bathymetry (but users of C\~scape could develop other approaches to
 this). Conditions are assumed to be homogeneous within each site, but variable
 between sites.
 
@@ -37,7 +37,7 @@ In previous studies on the Great Barrier Reef, reef boundaries and geomorphic zo
 were defined using a publicly available geomorphic zonation map for the GBR
 (GBRMPA, 2021) 94, generated via machine learning (a random forest classifier) from
 Sentinel-2 imagery (10 m pixels) and physical attributes (depth, slope, wave exposure),
-with subsequent expert-driven contextual editing (Lyons et al., 2020), extending to ~20
+with subsequent expert-driven contextual editing (Lyons et al., 2020), extending to \~20
 m depth. Because different geomorphic zones are shaped by distinct environmental
 conditions (Done, 1982), coral community composition and dynamics tend to be more
 similar within a zone than between zones. We therefore only included zones expected to
@@ -46,7 +46,7 @@ Outer Reef Flat, and Sheltered Reef Slope—following the recommendations of 36.
 
 To simulate spatially varying processes (e.g., connectivity, depth), each geomorphic
 zone was partitioned into smaller units. We first pixelated zones into hexagonal cells
-(~20 m diameter) using the H3 geospatial indexing system (resolution 12) via the
+(\~20 m diameter) using the H3 geospatial indexing system (resolution 12) via the
 package h3 (Cooley and Shao 2023). These hexagons were merged using a step-wise
 spanning tree approach. Delaunay triangulation was employed to identify proximal
 hexagons, bridging gaps between distant reef areas. Vertices were weighted based on

@@ -93,7 +93,7 @@ the number of successful settlers was reduced proportionally such that the cap w
 exceeded. If the total coral cover met or exceeded the carrying capacity $\kappa_i$ < $C_{i,t}$ the number
 of allowed new settlers was set to zero.
 
-Three acute disturbances are included in the C~scape framework: temperature stress
+Three acute disturbances are included in the C\~scape framework: temperature stress
 (as annual maximum Degree Heating Weeks), cyclones (as category 1-5), and
 Acanthaster (c.f solaris) crown-of-thorns (COTS) starfish (as density per COTS size
 classes). These act to kill a proportion of coral colonies within a site according to

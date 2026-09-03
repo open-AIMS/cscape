@@ -14,13 +14,13 @@ surveys. The fixed-position phototransects at each site comprise 5 x 50m transec
 along which photographs are taken and later analysed with a point-intercept method
 (Miller et al. 2018). Manta tow is a monitoring technique where an observer (on snorkel)
 is towed behind a boat and makes visual assessments, recording the average total coral
-cover in ~ 10 m wide bands on consecutive tows which are ~ 200 m in length (Miller et
+cover in \~10 m wide bands on consecutive tows which are \~200 m in length (Miller et
 al. 2018). The surveys follow the reef perimeter, usually on the reef slope, and while they
 are less accurate than the fixed-position photo transects, they provide broader spatial
 information across the reef (Miller et al. 2018).
 
-To assess the C~scape model performance at the GBR case studies, we compared
-simulated coral cover against the two empirical datasets. The C~scape model outputs
+To assess the C\~scape model performance at the GBR case studies, we compared
+simulated coral cover against the two empirical datasets. The C\~scape model outputs
 were spatially filtered to select only the reef slope and sheltered slope sites of the 14
 target reefs within the four clusters. Time-series of total cover was plotted for each of
 these modelled sites and visually examined against the three LTMP fixed-position sites
@@ -39,9 +39,9 @@ fall within the range of spatial variability simulated by the model. Metrics wer
 calculated at the reef level, pooled within each cluster, and pooled globally across all
 reefs.
 
-![Evaluation of C~scape hindcast trajectories of total coral cover (%) a](images/fig-048-021.png)
+![Evaluation of C\~scape hindcast trajectories of total coral cover (%) a](images/fig-048-021.png)
 
-***Figure 20.*** *Evaluation of C~scape hindcast trajectories of total coral cover (%) against empirical monitoring data. Trajectories from C~scape are shown for individual sites (blue lines) for two reefs within the four case study clusters that had data from the Australian Institute of Marine Science Long-Term Monitoring Program (AIMS LTMP) available for comparison, subset for those sites in the 'slope' or 'sheltered slope' geomorphic zones. The thick darker blue line shows the mean across these sites. Lizard Island Cluster and Davies Reef Cluster had additional LTMP reefs shown in Fig. S20 of the paper. The right-hand panel shows an example map of one of the reefs in the year 2024 with the colour gradient showing total coral cover. Data from the AIMS LTMP are shown from fixed-position phototransects (black lines) and manta tow surveys (grey lines). LTMP fixed-position photo transect data are from three sites on the leeward north-east slope of the reefs. In contrast, LTMP manta tow surveys provide estimates from around the reef perimeters, targeting the reef slope. While manta tow surveys are less accurate than fixed-position phototransects, they offer broader spatial information across the reef. The Root Mean Square Error (RMSE) and Spearman’s correlation is shown for the comparison of model trajectories to manta tow and phototransects in the top left of each panel, see Appendix 3.3 for further quantitative evaluation.*
+***Figure 20.*** *Evaluation of C\~scape hindcast trajectories of total coral cover (%) against empirical monitoring data. Trajectories from C\~scape are shown for individual sites (blue lines) for two reefs within the four case study clusters that had data from the Australian Institute of Marine Science Long-Term Monitoring Program (AIMS LTMP) available for comparison, subset for those sites in the 'slope' or 'sheltered slope' geomorphic zones. The thick darker blue line shows the mean across these sites. Lizard Island Cluster and Davies Reef Cluster had additional LTMP reefs shown in Fig. S20 of the paper. The right-hand panel shows an example map of one of the reefs in the year 2024 with the colour gradient showing total coral cover. Data from the AIMS LTMP are shown from fixed-position phototransects (black lines) and manta tow surveys (grey lines). LTMP fixed-position photo transect data are from three sites on the leeward north-east slope of the reefs. In contrast, LTMP manta tow surveys provide estimates from around the reef perimeters, targeting the reef slope. While manta tow surveys are less accurate than fixed-position phototransects, they offer broader spatial information across the reef. The Root Mean Square Error (RMSE) and Spearman’s correlation is shown for the comparison of model trajectories to manta tow and phototransects in the top left of each panel, see Appendix 3.3 for further quantitative evaluation.*
 
 ## Hierarchical outputs
 
@@ -59,7 +59,7 @@ magnitude of the mean annual maximum degree heating week (DHW) in the climate sc
 
 ![Hierarchical decomposition of coral-cover projections and associated v](images/fig-049-023.png)
 
-***Figure 21.*** *Hierarchical decomposition of coral-cover projections and associated variability across spatial and climate scales. The top panel illustrates the sources of variability and uncertainty assessed in this study, with numbers indicating the levels considered and letters linking to panels (a)–(e), which present simulated total coral-cover trajectories from 2008 to 2100 as projected by the C~scape modelling framework. (a) Coral cover*
+***Figure 21.*** *Hierarchical decomposition of coral-cover projections and associated variability across spatial and climate scales. The top panel illustrates the sources of variability and uncertainty assessed in this study, with numbers indicating the levels considered and letters linking to panels (a)–(e), which present simulated total coral-cover trajectories from 2008 to 2100 as projected by the C\~scape modelling framework. (a) Coral cover*
 
 ---
 

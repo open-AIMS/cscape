@@ -4,14 +4,14 @@
 
 ## Coral life cycle
 
-Various parameters in Table S 1 relate to transitions in the coral life cycle. C~scape is
+Various parameters in Table S 1 relate to transitions in the coral life cycle. C\~scape is
 designed to model the major life stages and the processes linking them; these are
 categorised as fecundity, fertilisation, larval dispersal (connectivity), settlement,
 survival and growth in the first year, and survival and growth in the continuous stage (Figure 4).
 
 ![A schematic representation of the coral life cycle as simulated in the](images/fig-013-005.png)
 
-***Figure 4.*** *A schematic representation of the coral life cycle as simulated in the C~scape framework. Major life stages (black-outlined rectangles) and the biophysical processes/parameters linking them (white-outlined rounded boxes). Three major spatial scales are represented by the large nested rectangular boundaries: the site scale, at which each coral population is simulated, the cluster scale (at which a cluster of reefs composed of several hundred sites is captured), and the region scale, which accounted for the influence of larvae from outside of the cluster simulated using C~scape. Transitions between life stages are categorised into (A) size- dependent fecundity, (B) fertilisation of oocytes to larvae, (C) larval dispersal and connectivity at site and regional scales, (D) settlement, (E) survival and growth during the first year of life (subject to density- dependent mortality), and (F) survival and growth within the continuous stage of the IPM. Early life stage icons by Dean Tysdale.*
+***Figure 4.*** *A schematic representation of the coral life cycle as simulated in the C\~scape framework. Major life stages (black-outlined rectangles) and the biophysical processes/parameters linking them (white-outlined rounded boxes). Three major spatial scales are represented by the large nested rectangular boundaries: the site scale, at which each coral population is simulated, the cluster scale (at which a cluster of reefs composed of several hundred sites is captured), and the region scale, which accounted for the influence of larvae from outside of the cluster simulated using C\~scape. Transitions between life stages are categorised into (A) size- dependent fecundity, (B) fertilisation of oocytes to larvae, (C) larval dispersal and connectivity at site and regional scales, (D) settlement, (E) survival and growth during the first year of life (subject to density- dependent mortality), and (F) survival and growth within the continuous stage of the IPM. Early life stage icons by Dean Tysdale.*
 
 ## Fecundity
 
@@ -43,7 +43,7 @@ Information of fertilisation success in broadcast-spawning corals suggested high
 variability with limited field measurements. Estimates ranged from 5% to 95%
 depending on taxa, sperm concentration, colony proximity, and hydrodynamic
 conditions (Tsounis and Edmunds 2016, Dela Cruz and Harrison 2020, Mumby et al.
-2024). For instance, Acropora millepora and A. tenuis showed fertilisation rates of ~8%
+2024). For instance, Acropora millepora and A. tenuis showed fertilisation rates of \~8%
 at low sperm concentrations, rising to >97% at higher densities (Dela Cruz and Harrison
 2020). Similar variability was observed in merulinid species such as Favites colemani
 (28.4% to 95.2%) and the Orbicella species complex (Levitan et al. 2014). We applied
