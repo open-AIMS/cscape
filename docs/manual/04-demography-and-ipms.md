@@ -4,7 +4,7 @@
 
 ## Bayesian regressions of vital rates
 
-Growth and survival were derived from Bayesian regressions informed by ~10,000
+Growth and survival were derived from Bayesian regressions informed by \~10,000
 annual measurements of coral colony growth and survival across gradients of the Great
 Barrier Reef (GBR). Depth, seabed ‘waterflow intensity’, and geographic region were
 included as covariates in these regressions, allowing growth and survival to vary

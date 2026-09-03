@@ -16,7 +16,7 @@ Natural selection and adaptation are modelled using phenotypic variance rather t
 gene-based approach, due to the challenges of linking complex genetic models to
 demographic frameworks (Van de Walle et al. 2025), and the limited availability of
 specific genetic parameters for corals (Bairos‐Novak et al. 2021). To achieve this, the
-C~scape framework was updated so that, in addition to tracking the total abundance
+C\~scape framework was updated so that, in addition to tracking the total abundance
 individual corals in each of 100 size classes, the abundance was also tracked across a
 set of thermal tolerance classes.
 
@@ -31,8 +31,8 @@ Thermal tolerance was incorporated as a deviation from the population’s mean
 bleaching mortality response. To parameterise the distribution of corals across thermal
 tolerance classes, we used data from (Humanes et al. 2024) to extrapolate bleaching
 mortality index (BMI) curves, which were a function of DHW, to 100% mortality—the
-point at which BMI and the mortality curves used in C~scape were comparable (see Figure 19). This resulted in a normal distribution with a mean of 0 and a standard deviation of
-sd = 1.91 which was used for initialising the coral populations in C~scape. As infinite
+point at which BMI and the mortality curves used in C\~scape were comparable (see Figure 19). This resulted in a normal distribution with a mean of 0 and a standard deviation of
+sd = 1.91 which was used for initialising the coral populations in C\~scape. As infinite
 thermal tolerance is not realistic, we truncated the normal distribution to -8 and
 +8DHW. Within this range we defined thermal tolerance classes as $\Delta DHW$ from the
 mean, here utilising 14 discrete bins: $\Delta DHW = \{-5, -4, \ldots, 8\}$.
@@ -89,7 +89,7 @@ simulations in the present study.
 
 ![Bleaching Mortality Index as per (Humanes et al](images/fig-035-017.png)
 
-***Figure 18.*** *Bleaching Mortality Index as per (Humanes et al. 2022) extrapolated to BMI=1 based on the C~scape implementation of heat tolerance on the bleaching mortality curve. (Humanes et al. 2022) exposed 102 healthy adult colonies to a 30-day temperature stress experiment. Here we show the results for the mortality response of the 10% least heat tolerant corals (red, ΔDHW ± 95% confidence intervals) and the response for the 10% most heat tolerant corals (blue, ΔDHW ± 95% confidence intervals).The difference between the two responses ΔDHW=4.91 reflects the intrapopulation variability used to determine the thermal tolerance.*
+***Figure 18.*** *Bleaching Mortality Index as per (Humanes et al. 2022) extrapolated to BMI=1 based on the C\~scape implementation of heat tolerance on the bleaching mortality curve. (Humanes et al. 2022) exposed 102 healthy adult colonies to a 30-day temperature stress experiment. Here we show the results for the mortality response of the 10% least heat tolerant corals (red, ΔDHW ± 95% confidence intervals) and the response for the 10% most heat tolerant corals (blue, ΔDHW ± 95% confidence intervals).The difference between the two responses ΔDHW=4.91 reflects the intrapopulation variability used to determine the thermal tolerance.*
 
 The selection differential, S, is calculated as the difference in the distribution of thermal
 tolerances before and after selection pressure is applied (i.e. at the beginning and end

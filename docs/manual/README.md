@@ -1,6 +1,6 @@
-# C~scape manual
+# C\~scape
 
-C~scape is a spatially explicit coral metacommunity model. It combines
+C\~scape is a spatially explicit coral metacommunity model. It combines
 size-structured coral demography with environmental variation within and between
 reefs to project coral community dynamics under climate change and restoration
 interventions.
@@ -11,10 +11,10 @@ simulations, see the [main README](../../README.md).
 
 ## Start here
 
-New to C~scape? Read these three in order — they cover what the model is, what
+New to C\~scape? Read these three in order — they cover what the model is, what
 it needs, and how it represents a coral.
 
-1. **[Model overview](01-model-overview.md)** — what C~scape simulates, and how
+1. **[Model overview](01-model-overview.md)** — what C\~scape simulates, and how
    a reef is divided into the sites that populations live on.
 2. **[Coral types and input data](02-coral-types-and-data.md)** — the six coral
    functional types, and the field data behind their vital rates.

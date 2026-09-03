@@ -31,7 +31,7 @@ monitoring period, a year during which no known major acute disturbances (bleach
 cyclones or crown-of-thorns outbreaks) were recorded at the study reefs.
 
 The photogrammetry dataset was built from high-resolution large-area orthomosaics
-(~72 m2) obtained with in-water photogrammetry surveys that were conducted at two
+(\~72 m2) obtained with in-water photogrammetry surveys that were conducted at two
 time points approximately 12 months apart, such that individual coral colonies and
 their 2D planar area could be tracked across consecutive orthomosaics (for detailed
 methods see 31–34. The juvenile coral dataset was generated from sampling within 0.5 x
@@ -102,7 +102,7 @@ corals which are known to be long-lived with capacity to grow exceptionally larg
 The six coral groups and relevant parameters are provided in Table S 1.
 
 **Table S 1.** *Summary and description of six coral types modelled in the
-C~scape metacommunity model. Details of taxa selected for parameterisation,
+C\~scape metacommunity model. Details of taxa selected for parameterisation,
 specification of parameters relating to discrete transitions in the Integral
 Projection Models, and other parameters such as disturbance susceptibility.*
 
@@ -184,7 +184,7 @@ Brooding Pocilloporidae and Spawning Pocillopora groups although they are typica
 respectively. However, other than for growth and survival regressions, these groups were considered separately (i.e. for
 parameterising fecundity and susceptibility to disturbances).
 
-Table S 1 continued. Summary and description of six coral types modelled in the C~scape
+Table S 1 continued. Summary and description of six coral types modelled in the C\~scape
 metacommunity model. Details of taxa selected for parameterisation, specification of parameters
 relating to discrete transitions in the Integral Projection Models and other parameters such as disturbance
 susceptibility.
@@ -214,7 +214,7 @@ Connolly
 and Baird
 2010)
 
-Settlement      0.62 in the case where a simulated larvae is above reef substrate (i.e. above a C~scape     NA               (Randall et
+Settlement      0.62 in the case where a simulated larvae is above reef substrate (i.e. above a C\~scape     NA               (Randall et
 (proportion     site polygon)                                                                                                al. 2024)
 per 24                                                                                                                       Figure 7
 hours)

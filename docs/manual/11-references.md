@@ -1,6 +1,6 @@
 # References
 
-Full reference list for the C~scape manual.
+Full reference list for the C\~scape manual.
 
 - Althaus, F., N. Hill, R. Ferrari, L. Edwards, R. Przeslawski, C. H. Schönberg, R. Stuart-Smith, N. Barrett, G. Edgar, and J. Colquhoun. 2015. A standardised vocabulary for identifying benthic biota and substrata from underwater imagery: the CATAMI classification scheme. PloS one 10:e0141039.
 - Ani, C. J., V. Haller-Bull, J. P. Gilmour, and B. J. Robson. 2024. Connectivity modelling identifies sources and sinks of coral recruitment within reef clusters. Scientific Reports 14:13564.

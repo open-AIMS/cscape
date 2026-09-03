@@ -69,13 +69,13 @@ selection of climate models span a range of climate sensitivities (Bozec et al. 
 ***Figure 11.*** *Degree Heating Weeks (DHW) projections for each Great Barrier Reef (GBR) case study (panels) and each Shared Socioeconomic Pathway (coloured lines and ribbons). Panels are organised with Shared Socioeconomic Pathways (SSPs) as columns and the 4 GBR case studies as rows. Within each panel, light grey lines represent individual realisations (n=20) of each Global Climate Models (n=10). Dark grey lines denote the mean trajectories of each climate model (n= 10), with letter indicating the starting letter of the specific climate model. The bold, coloured lines represent the multi-model ensemble mean for each scenario.*
 
 We further downscaled future thermal stress from the reef level to the individual site level
-(~250 m), using high-resolution hindcasts from the eReefs RECOM model (Steven et al.
+(\~250 m), using high-resolution hindcasts from the eReefs RECOM model (Steven et al.
 2019). This was done for the period from 1 November in the preceding year through to 30
 April in the years 2016, 2017 and 2020 (i.e., years with the historically higher acute thermal
 stress) for each of the four GBR case studies. Sea surface DHW was modelled, as depth was
 handled separately in the coral mortality functions (Figure 9).
 
-We overlaid the C~scape reef sites onto the RECOM grid (~250x250m) and assigned each
+We overlaid the C\~scape reef sites onto the RECOM grid (\~250x250m) and assigned each
 site with the closest RECOM grid value.
 For each site, i within a reef, we calculated the residual deviation, Ri,y, for each year, y, from
 the reef-wide mean DHW ($DHW_{reef,y}$).
