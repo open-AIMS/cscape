@@ -74,7 +74,7 @@ execution scripts:
 \details{
 \describe{
 \item{single}{\code{draws = NA, parallel = FALSE}}
-\item{parallel draws}{\code{draws = <vector>, parallel = TRUE}}
+\item{draws sequentially}{\code{draws = <vector>, parallel = FALSE}}
 \item{batch (scenarios)}{\code{draws = NA, parallel = TRUE}}
 \item{full grid}{\code{draws = <vector>, parallel = TRUE}}
 }

@@ -85,8 +85,8 @@ simulation via \code{\link{cscape_sim}}.
 # One scenario, mean demography
 run_cscape(scenario_id = 18, fpath = "C:/path/to/project")
 
-# One scenario, a specific posterior draw, exporting for ADRIA
-run_cscape(18, "C:/path/to/project", draw = 5, export_adria = TRUE)
+# One scenario, a specific posterior draw
+run_cscape(18, "C:/path/to/project", draw = 5)
 
 # A specific replicate of the disturbance file
 run_cscape(18, "C:/path/to/project", rep_index = 3)

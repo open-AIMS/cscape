@@ -1,3 +1,14 @@
+#' Default deployment density
+#'
+#' Corals per m^2 of *available* space that a deployment site can accept.
+#' `1.5` was hardwired in `setup_coral_addition()` before it became a
+#' parameter; it stays the default so existing scenarios are unchanged.
+#'
+#' Defined once here and used both as the formal default and as the value
+#' reported in `input_data`, so the two cannot drift apart.
+#' @export
+DEPLOYMENT_DENSITY_DEFAULT <- 1.5
+
 #' setup_coral_addition
 #'
 #' Creates a table to set up coral intervention strategies for a simulation
@@ -23,6 +34,12 @@
 #' @param fpath Character. File path to demographic data files.
 #' @param demog Named list. Mapping of coral functional types to their
 #' corresponding demographic data files.
+#' @param deployment_density Numeric. Corals per m^2 of *available* space that
+#' a deployment site can physically accept. Caps the deployment: `ipm_pred()`
+#' plants the smaller of `total_corals` and what this density allows given the
+#' free space at the time. Default `1.5`, the value originally hardwired for
+#' TEDRS, so existing scenarios are unchanged. Must be positive. See
+#' [DEPLOYMENT_DENSITY_DEFAULT].
 #'
 #' @return Data frame. A table with coral intervention setup details for all
 #' deployment sites and years.
@@ -30,7 +47,13 @@
 #' @export
 setup_coral_addition <- function(deployment_sites, deployment_area, total_corals,
                                  year_start, duration, frequency, enhancement,
-                                 species, proportions, scn, fpath, demog) {
+                                 species, proportions, scn, fpath, demog,
+                                 deployment_density = DEPLOYMENT_DENSITY_DEFAULT) {
+  if (!is.numeric(deployment_density) || length(deployment_density) != 1L ||
+      is.na(deployment_density) || deployment_density <= 0) {
+    stop("`deployment_density` must be a single positive number, got: ",
+         paste(deployment_density, collapse = ", "), call. = FALSE)
+  }
   # Proportional split instead of even
   corals_per_species <- total_corals * proportions
   years <- c()
@@ -40,9 +63,6 @@ setup_coral_addition <- function(deployment_sites, deployment_area, total_corals
   }
   ## Overlapping windows (frequency < duration) put the same year in the list
   ## more than once, which gives duplicate site/ft/year rows in the table below.
-  ## ipm_pred() then gets a multi-row intervention_ti_ft and fails with "the
-  ## condition has length > 1", hundreds of calls deep and only at the year the
-  ## second window opens. 
   years <- sort(unique(years))
   
   table <- expand.grid(
@@ -55,7 +75,7 @@ setup_coral_addition <- function(deployment_sites, deployment_area, total_corals
     table$proportion[table$ft == species[i]] <- proportions[i]
   }
   table$m2 <- deployment_area
-  table$density <- 1.5
+  table$density <- deployment_density
   table$meshpt_int_corals <- NA
   table$enhancement <- enhancement
   for (ft in species) {
