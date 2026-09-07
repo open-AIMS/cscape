@@ -291,16 +291,20 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
     } else if (cyclone_ti == 5) {
       windspeed <- 65
     }
+    
     if (sensitivity[[ft]] == "yes") {
-      c_i <- if (abs(depth_ti) < 20) 1 else 2
+      if (abs(depth_ti) < 20) {
+        p_mort_cyclone <- plogis(predict(cyclone_mort_models[[1]], newdata = data.frame(windspeed = windspeed)))
+      } else {
+        p_mort_cyclone <- plogis(predict(cyclone_mort_models[[2]], newdata = data.frame(windspeed = windspeed)))
+      }
     } else {
-      c_i <- 3
+      # NOTE: model [[3]] is glm(mortality ~ windspeed) with no family,
+      # i.e. fitted to mortality directly. Models [[1]] and [[2]] are fitted to
+      # logistic(mortality) and need plogis(). Do not collapse these branches.
+      p_mort_cyclone <- predict(cyclone_mort_models[[3]], newdata = data.frame(windspeed = windspeed))
     }
-    p_mort_cyclone <- plogis(
-      predict(
-        cyclone_mort_models[[c_i]], newdata = data.frame(windspeed = windspeed)
-      )
-    )
+    
     # p_mort_cyclone is a single proportional value predict the mortality
     # for the given location and coral species
     if (p_mort_cyclone <= 0) {
