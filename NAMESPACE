@@ -3,6 +3,7 @@
 S3method(autoplot,cscape_output)
 S3method(print,cscape_output)
 S3method(summary,cscape_output)
+export(DEPLOYMENT_DENSITY_DEFAULT)
 export(SCENARIO_COLUMNS)
 export(SCENARIO_COLUMNS_FOGGING)
 export(SCENARIO_COLUMNS_INTERVENTION)

@@ -16,7 +16,8 @@ setup_coral_addition(
   proportions,
   scn,
   fpath,
-  demog
+  demog,
+  deployment_density = DEPLOYMENT_DENSITY_DEFAULT
 )
 }
 \arguments{
@@ -51,6 +52,13 @@ functional types.}
 
 \item{demog}{Named list. Mapping of coral functional types to their
 corresponding demographic data files.}
+
+\item{deployment_density}{Numeric. Corals per m^2 of \emph{available} space that
+a deployment site can physically accept. Caps the deployment: \code{ipm_pred()}
+plants the smaller of \code{total_corals} and what this density allows given the
+free space at the time. Default \code{1.5}, the value originally hardwired for
+TEDRS, so existing scenarios are unchanged. Must be positive. See
+\link{DEPLOYMENT_DENSITY_DEFAULT}.}
 }
 \value{
 Data frame. A table with coral intervention setup details for all
