@@ -105,7 +105,12 @@ setup_scenario_log <- function(fpath, scenario_id, rep_index, draw = NA) {
 write_scenario_interventions <- function(scenarios, scenario_id, fpath) {
   
   sel <- scenarios$ID == scenario_id
-  demog <- strsplit(as.character(scenarios$Growth_Surv_file[sel]), split = "/")[[1]]
+  
+  demog <- {
+    x <- as.character(scenarios$Growth_Surv_file[sel])
+    if (grepl(";", x)) strsplit(x, split = ";", fixed = TRUE)[[1]]
+    else strsplit(x, split = "/", fixed = TRUE)[[1]]
+  }
   
   ## --- Coral deployment ---
   ## scenario_value() rather than `scenarios$X[sel]`: a missing column returns
@@ -237,7 +242,11 @@ build_scenario_input <- function(scenarios, scenario_id, fpath, log_file,
     spatial_file       = scenarios$Spatial_file[sel],
     connectivity_file  = scenarios$Connectivity_file[sel],
     disturbance_file   = scenarios$Disturbance_file[sel],
-    growth_surv_file   = strsplit(scenarios$Growth_Surv_file[sel], split = "/")[[1]],
+    growth_surv_file = {
+      x <- scenarios$Growth_Surv_file[sel]
+      if (grepl(";", x)) strsplit(x, split = ";", fixed = TRUE)[[1]]
+      else strsplit(x, split = "/", fixed = TRUE)[[1]]
+    },
     intervened_sites   = scenario_value(scenarios, "Reef_siteids", sel),
     ## Reported for the record. setup_coral_addition() has already used it;
     ## resolving the default here means the dump shows the value actually
