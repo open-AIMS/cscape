@@ -71,6 +71,34 @@ create_ipm <- function(ipm_input, ft, wave_exposure, depth_cat, habitat_eco_i,
     ipm_input[[ft]]$ipm_predict$ubed90_median == wave_exposure &
       ipm_input[[ft]]$ipm_predict$depth_cont == depth_cat,
   ]
+  # Defensive dedup + explicit mesh-point ordering, rather than relying on
+  # ipm_predict_subset already containing exactly one row per mesh point in
+  # the right order purely because of how it happened to be constructed
+  # upstream. Two sites can legitimately share a covariate pair (each
+  # contributing what should be an identical row once initialise_ipm_predict()
+  # has deduplicated the grid); guard against that -- or against any future
+  # change upstream that reintroduces duplicates -- rather than silently
+  # mis-indexing into a differently-sized vector.
+  ipm_predict_subset <- ipm_predict_subset[
+    !duplicated(ipm_predict_subset$ln_colonyarea_t),
+  ]
+  ipm_predict_subset <- ipm_predict_subset[
+    order(ipm_predict_subset$ln_colonyarea_t),
+  ]
+  if (nrow(ipm_predict_subset) != n_sizes) {
+    stop(
+      "create_ipm(): expected exactly ", n_sizes,
+      " ipm_predict row(s) (one per mesh point) for functional type ", ft,
+      " at wave_exposure=", wave_exposure, ", depth_cat=", depth_cat,
+      ", but found ", nrow(ipm_predict_subset), ". This usually means the ",
+      "demography grid built in initialise_ipm_predict() does not have a ",
+      "row for every mesh point at this exact covariate pair -- check that ",
+      "wave_exposure/depth_cat were matched against a value that actually ",
+      "appears in ipm_predict (see wave_exposure_match/depth_cat_match in ",
+      "initialise_arrays.R).",
+      call. = FALSE
+    )
+  }
   # Pull out size at start of year (should match meshpoints?)
   size_t0 <- ipm_predict_subset$ln_colonyarea_t
   # First pull out size at end of year
@@ -79,7 +107,15 @@ create_ipm <- function(ipm_input, ft, wave_exposure, depth_cat, habitat_eco_i,
   growth <- size_t1 - size_t0
   pred_growth_i <- size_t0 + growth
   pred_surv_i <- ipm_predict_subset$surv
-  sigma_growth <- ipm_input[[ft]]$sigma_growth[seq_len(N_SIZE_CLASSES)]
+  # sigma_growth now lives on the SAME per-site-filtered, deduplicated,
+  # mesh-point-ordered subset as growth/surv above (previously it was read
+  # from an unfiltered, whole-project vector via a hardcoded N_SIZE_CLASSES
+  # slice -- wrong for any project with more than one site, regardless of
+  # covariate collisions; see NEWS.md). n_sizes (this functional type's own
+  # mesh point count) is used instead of the global N_SIZE_CLASSES constant,
+  # so a demography file with a different mesh point count can't silently
+  # misalign against it either.
+  sigma_growth <- ipm_predict_subset$sigma_growth[seq_len(n_sizes)]
   # Calculate edges of IPM (as opposed to meshpoints, required for CDF
   # probability method)
   # 101 edges for 100 bins
