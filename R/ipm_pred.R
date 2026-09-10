@@ -395,24 +395,10 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
         ft,
         year_index
       ]
-      if (main_envir$heat_tolerance_init[2] > 0.39) {
-        larvae_dist_t0 <- dnorm(
-          main_envir$heat_tolerance_classes, mean = mean_thermal_tolerance_i,
-          sd = main_envir$heat_tolerance_init[2]
-        )
-        larvae_dist_t0[1] <- pnorm(
-          main_envir$heat_tolerance_classes[1], mean = mean_thermal_tolerance_i,
-          sd = main_envir$heat_tolerance_init[2]
-        )
-        if (length(main_envir$heat_tolerance_limits) > 3) {
-          larvae_dist_t0[main_envir$heat_tolerance_classes >
-                           main_envir$heat_tolerance_limits[4]] <- 0
-        }
-      } else {
-        larvae_dist_t0 <- rep(0, length(main_envir$heat_tolerance_classes))
-        larvae_dist_t0[main_envir$heat_tolerance_classes ==
-                         mean_thermal_tolerance_i] <- 1
-      }
+      larvae_dist_t0 <- larval_thermal_tolerance_dist(
+        main_envir$heat_tolerance_classes, mean_thermal_tolerance_i,
+        main_envir$heat_tolerance_init[2], main_envir$heat_tolerance_limits
+      )
     }
   }
   # Reference distribution based on coral cover past 10 years
@@ -424,27 +410,13 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
     rnorm(1, mean = heritability[1], sd = heritability[2] ) *
     (larvae_dist_t1 - larvae_dist_t0)
   plasticity <- main_envir$input_data$plasticity
-  if (main_envir$heat_tolerance_init[2] > 0.39) {
-    mean_thermal_tolerance_i <- main_envir$mean_thermal_tolerance[
-      ft, year_index
-    ]
-    dist_random <- dnorm(
-      main_envir$heat_tolerance_classes, mean = mean_thermal_tolerance_i,
-      sd = main_envir$heat_tolerance_init[2]
-    )
-    dist_random[1] <- pnorm(
-      main_envir$heat_tolerance_classes[1], mean = mean_thermal_tolerance_i,
-      sd = main_envir$heat_tolerance_init[2]
-    )
-  } else {
-    mean_thermal_tolerance_i <- main_envir$mean_thermal_tolerance[
-      ft, year_index
-    ]
-    dist_random <- rep(0, length(main_envir$heat_tolerance_classes))
-    dist_random[
-      main_envir$heat_tolerance_classes == mean_thermal_tolerance_i
-    ] <- 1
-  }
+  mean_thermal_tolerance_i <- main_envir$mean_thermal_tolerance[
+    ft, year_index
+  ]
+  dist_random <- larval_thermal_tolerance_dist(
+    main_envir$heat_tolerance_classes, mean_thermal_tolerance_i,
+    main_envir$heat_tolerance_init[2], main_envir$heat_tolerance_limits
+  )
   added[2, ] <- dist_larvae * (1 - plasticity) * larvae + dist_random *
     plasticity * larvae
   # Actual change to coral population size abundance vector
