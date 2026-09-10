@@ -490,7 +490,7 @@ run_cscape_batch <- function(scenarios, fpath,
                              draws = NA, parallel = FALSE, n_cores = 1,
                              cyc_seq = NULL, num_repeats = NULL,
                              rubble_handle = FALSE, export_adria = FALSE,
-                             use_cached_ipm = TRUE, dry_run = FALSE,
+                             use_cached_ipm = FALSE, dry_run = FALSE,
                              return_object = FALSE) {
   
   ## --- validate up front ---
