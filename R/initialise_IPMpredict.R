@@ -84,22 +84,29 @@ initialise_ipm_predict <- function(rootdir_data, input_data, fts, reef_spatial,
               ipm_input[[ft]]$k_collection,
               if (is.null(ke)) " Using deafult as k_ecorrap absent" else "")
     }
-    # Get covariate values from reef_spatial
+    # Get covariate values from reef_spatial.
+    # reef_spatial is an sf object; dplyr::select() dispatches to sf's method,
+    # which keeps the geometry column attached. Two sites with identical
+    # (ub_med, depth_med) still differ in geometry, so distinct() below silently
+    # deduplicates nothing until geometry is dropped. st_drop_geometry() first.
     reef_covars <- reef_spatial |>
+      sf::st_drop_geometry() |>
       select(ubed90_median = ub_med, depth_cont = depth_med)
-    # Combine with meshpoints (all combinations)
-    # For simple cases when wave exposure is set to be a single value, the above
-    # code will result in replicated rows. therefore, remove duplicates:
+    # Combine with meshpoints (all combinations).
+    # distinct() must come BEFORE the ID column is added (IDs are unique per row
+    # by construction, so distinct() after them would never remove anything).
+    # create_ipm() relies on this grid holding exactly one row per mesh point
+    # for any given covariate pair, regardless of how many sites share one.
     ipm_input[[ft]]$ipm_predict <- crossing(
       ln_colonyarea_t = growth_surv$meshpoints_log_area,
       reef_covars
     ) |>
+      distinct() |> 
       mutate(
         ID = paste0("a_", row_number()), Days_T1.T2 = 365,
         diameter_t = to_diameter_log(ln_colonyarea_t),
         Cluster = input_data$region
-      ) |>
-      distinct()
+      )
     # IPM inputs
     ## Demographic uncertainty
     # Two versions for either capturing uncertainty in Bayesian posteriors or
@@ -129,7 +136,14 @@ initialise_ipm_predict <- function(rootdir_data, input_data, fts, reef_spatial,
         summary_fun <- colMeans
       }
       ipm_input[[ft]]$ipm_predict$growth <- summary_fun(growth_pred)
-      ipm_input[[ft]]$sigma_growth <- summary_fun(sigma_growth)
+      # sigma_growth is stored as an ipm_predict COLUMN (like growth/surv),
+      # not as a separate whole-grid vector. create_ipm() selects a site's
+      # rows by filtering ipm_predict on (ubed90_median, depth_cont); keeping
+      # sigma_growth on that same table means it goes through the identical
+      # per-site filter instead of an unconditional "first N rows of the
+      # whole project" slice. See NEWS.md for why this matters independently
+      # of the distinct() fix above.
+      ipm_input[[ft]]$ipm_predict$sigma_growth <- summary_fun(sigma_growth)
       ipm_input[[ft]]$ipm_predict$surv <- summary_fun(survival)
       # fecundity_eggs is [draws x meshpoints]: collapse the draws to column
       # medians here, or take one draw's row in the branch below.
@@ -137,7 +151,7 @@ initialise_ipm_predict <- function(rootdir_data, input_data, fts, reef_spatial,
         t(summary_fun(growth_surv$fecundity_eggs))
     } else {
       ipm_input[[ft]]$ipm_predict$growth <- growth_pred[1, ]
-      ipm_input[[ft]]$sigma_growth <- sigma_growth[1, ]
+      ipm_input[[ft]]$ipm_predict$sigma_growth <- sigma_growth[1, ]
       ipm_input[[ft]]$ipm_predict$surv <- survival[1, ]
       ipm_input[[ft]]$early$fecundity_eggs <-
         t(growth_surv$fecundity_eggs[draw, ])

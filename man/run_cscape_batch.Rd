@@ -14,7 +14,7 @@ run_cscape_batch(
   num_repeats = NULL,
   rubble_handle = FALSE,
   export_adria = FALSE,
-  use_cached_ipm = TRUE,
+  use_cached_ipm = FALSE,
   dry_run = FALSE,
   return_object = FALSE
 )
