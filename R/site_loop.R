@@ -108,24 +108,10 @@ site_loop <- function(site, site_names, year_index, year_index2, year_i, kappa,
     mean_thermal_tolerance_i <- main_envir$mean_thermal_tolerance[
       ft, year_index
     ]
-    if (main_envir$heat_tolerance_init[2] > 0.39) {
-      larvae_dist <- dnorm(main_envir$heat_tolerance_classes,
-                           mean = mean_thermal_tolerance_i, sd = main_envir$heat_tolerance_init[2]
-      )
-      larvae_dist[1] <- pnorm(
-        main_envir$heat_tolerance_classes[1],
-        mean = main_envir$heat_tolerance_init[1],
-        sd = main_envir$heat_tolerance_init[2]
-      )
-      if (length(main_envir$heat_tolerance_limits) > 3) {
-        larvae_dist[main_envir$heat_tolerance_classes >
-                      main_envir$heat_tolerance_limits[4]] <- 0
-      }
-    } else {
-      larvae_dist <- rep(0, length(main_envir$heat_tolerance_classes))
-      larvae_dist[main_envir$heat_tolerance_classes ==
-                    mean_thermal_tolerance_i] <- 1
-    }
+    larvae_dist <- larval_thermal_tolerance_dist(
+      main_envir$heat_tolerance_classes, mean_thermal_tolerance_i,
+      main_envir$heat_tolerance_init[2], main_envir$heat_tolerance_limits
+    )
     external_eggs_ti[ft, ] <- external_eggs_total * larvae_dist
   }
   if (site %in% intervened_sites) {

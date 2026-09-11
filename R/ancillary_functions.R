@@ -216,6 +216,58 @@ cov2num_diff <- function(meshpoints_pred, nt_pred, polygon_area, p_mort) {
   round(t(area_new) / areas)
 }
 
+#' Larval Thermal-Tolerance Distribution
+#'
+#' Distributes larvae across heat-tolerance classes for a given population
+#' mean thermal tolerance, by integrating a Normal density over each class's
+#' bin rather than sampling the density at the class value. This always
+#' returns a distribution summing to 1, including in the near-zero-`sd`
+#' limit, where it converges to a one-hot vector on the class nearest
+#' `mean_thermal_tolerance` -- unlike an exact-match test
+#' (`heat_tolerance_classes == mean_thermal_tolerance`), which fails (and
+#' zeroes out the whole distribution) the moment `mean_thermal_tolerance`
+#' drifts even slightly off a grid point, e.g. once a population is no
+#' longer perfectly monomorphic.
+#'
+#' @param heat_tolerance_classes Numeric vector. Heat tolerance class grid,
+#' sorted ascending.
+#' @param mean_thermal_tolerance Numeric scalar. Population's current mean
+#' thermal tolerance.
+#' @param sd Numeric scalar. Thermal tolerance standard deviation
+#' (\code{heat_tolerance_init[2]}).
+#' @param heat_tolerance_limits Numeric vector parsed from
+#' \code{input_data$heat_tolerance}. When it has a 4th element, that value
+#' caps the upper edge of the last class's bin -- larvae are not assigned
+#' tolerances above it -- and the distribution is renormalised to still sum
+#' to 1, rather than discarding the truncated mass.
+#'
+#' @return Numeric vector, same length as \code{heat_tolerance_classes},
+#' summing to 1.
+#'
+#' @description Class boundaries are placed at the midpoints between
+#' adjacent classes (\code{-Inf}/\code{Inf} at the outer edges, or
+#' \code{heat_tolerance_limits[4]} for the upper edge when supplied), and the
+#' distribution is `diff(pnorm(edges, mean, sd))` -- the probability mass
+#' falling in each bin. Sampling `dnorm()` at each class value (the previous
+#' approach) is only a valid probability approximation when `sd` is large
+#' relative to the class spacing; for narrow `sd` it wildly over- or
+#' under-estimates total mass depending on whether `mean_thermal_tolerance`
+#' happens to land on a grid point.
+larval_thermal_tolerance_dist <- function(heat_tolerance_classes,
+                                          mean_thermal_tolerance, sd,
+                                          heat_tolerance_limits = NULL) {
+  edges <- c(
+    -Inf,
+    heat_tolerance_classes[-1] - diff(heat_tolerance_classes) / 2,
+    Inf
+  )
+  if (length(heat_tolerance_limits) > 3) {
+    edges[length(edges)] <- heat_tolerance_limits[4]
+  }
+  dist <- pmax(diff(pnorm(edges, mean = mean_thermal_tolerance, sd = sd)), 0)
+  dist / sum(dist)
+}
+
 #' @noRd
 stsp_num <- function(x) {
   strsplit(x, split = "_") |>
