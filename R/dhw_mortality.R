@@ -12,8 +12,12 @@
 #' per tolerance class (e.g., due to adaptation).
 #' @param depth \code{\link[base]{numeric}}. Depth of the site (used to adjust
 #' exposure via a depth scaling function).
-#' @param fogging \code{\link[base]{numeric}}. Fogging intervention multiplier
-#' (e.g., 1 = no fogging, <1 = reduced bleaching).
+#' #' @param fogging DHW units to subtract from effective heat stress.
+#'   0 (or blank in ScenarioID) = no fogging (baseline).
+#'   Positive = reduces effective DHW (fogging).
+#'   Negative = increases effective DHW (sensitivity/stress test).
+#'   Effective DHW is floored at 0 so extreme fogging can't produce
+#'   negative bleaching.
 #' @param bleaching_suscept \code{\link[base]{numeric}}. Bleaching
 #' susceptibility for the functional type (higher = more vulnerable).
 #'
@@ -34,21 +38,14 @@ create_dhw <- function(tolerance_class, dhw, ft, dhw_adjustement, depth, fogging
     m_bleach <- 0
   } else {
     depth_coefficient <- (0.42 + 0.272 * abs(depth))^-1
-    # Alternative fogging implementation reducing dhw by fogging percentage
-    # instead of mortality
-    if (fogging < 1) {
-      m_bleach_init <- pmin(
-        bleaching_suscept * depth_coefficient * (exp(0.168 +
-                                                       0.347 * ((fogging * dhw) - dhw_adjustement[tolerance_class])) - 1),
-        100
-      ) / 100
-    } else {
-      m_bleach_init <- pmin(
-        bleaching_suscept * depth_coefficient * (exp(0.168 +
-                                                       0.347 * ((dhw - fogging) - dhw_adjustement[tolerance_class])) - 1),
-        100
-      ) / 100
-    }
+    # Fogging is expressed as DHW to subtract. 0 = no fogging (baseline).
+    # Positive values reduce effective DHW by that many units.
+    m_bleach_init <- pmin(
+      bleaching_suscept * depth_coefficient * (exp(0.168 +
+                                                     0.347 * ((dhw - fogging) - dhw_adjustement[tolerance_class])) - 1),
+      100
+    ) / 100
+    
     # set maximum mortality to 1
     m_bleach_init[m_bleach_init > 1] <- 1
     m_bleach <- 1 - (1 - m_bleach_init)^6

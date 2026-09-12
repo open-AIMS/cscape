@@ -62,13 +62,9 @@ site_loop <- function(site, site_names, year_index, year_index2, year_i, kappa,
     main_envir$DHW_enhancement_table$reef_siteid == site,
   ]
   if (nrow(fogging_ti) > 0) {
-    if (fogging_ti$reduction > 1) {
-      fogging_ti <- fogging_ti$reduction
-    } else {
-      fogging_ti <- (1 - fogging_ti$reduction)
-    }
+    fogging_ti <- fogging_ti$reduction
   } else {
-    fogging_ti <- 1
+    fogging_ti <- 0  # no fogging = 0 DHW subtracted
   }
   rubble_ti <- rubble_i$cover[rubble_i$reef_siteid == site]
   if (length(rubble_ti) == 0) rubble_ti <- 0

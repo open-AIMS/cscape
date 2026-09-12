@@ -27,10 +27,13 @@ year.}
 per tolerance class (e.g., due to adaptation).}
 
 \item{depth}{\code{\link[base]{numeric}}. Depth of the site (used to adjust
-exposure via a depth scaling function).}
-
-\item{fogging}{\code{\link[base]{numeric}}. Fogging intervention multiplier
-(e.g., 1 = no fogging, <1 = reduced bleaching).}
+exposure via a depth scaling function).
+#' @param fogging DHW units to subtract from effective heat stress.
+0 (or blank in ScenarioID) = no fogging (baseline).
+Positive = reduces effective DHW (fogging).
+Negative = increases effective DHW (sensitivity/stress test).
+Effective DHW is floored at 0 so extreme fogging can't produce
+negative bleaching.}
 
 \item{bleaching_suscept}{\code{\link[base]{numeric}}. Bleaching
 susceptibility for the functional type (higher = more vulnerable).}
