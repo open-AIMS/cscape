@@ -239,3 +239,5 @@ create_ipm <- function(ipm_input, ft, wave_exposure, depth_cat, habitat_eco_i,
   pmat[4:(n_sizes + 3), 4:(n_sizes + 3)] <- prob_array_g_s
   pmat
 }
+
+# guard test - do not merge
