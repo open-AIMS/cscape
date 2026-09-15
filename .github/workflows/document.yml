@@ -1,0 +1,70 @@
+name: Rebuild documentation
+
+# Rebuilds man/ and NAMESPACE on pushes to this repo.
+#
+# The Master sync workflow already roxygenises before it pushes here, so when
+# its push arrives this job finds nothing to change and commits nothing. What
+# this covers is the package-only files that the Master sync never triggers on
+# -- run_cscape.R, simulate_reef.R, build_dummy_demography.R -- which would
+# otherwise keep stale .Rd files until some unrelated Master push came along.
+#
+# NAMESPACE is in the paths list so a hand-edit or a bad merge gets regenerated
+# from the roxygen tags rather than sitting there wrong. The [skip ci] on this
+# job's own commit is what stops that from looping.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'R/**'
+      - 'DESCRIPTION'
+      - 'NAMESPACE'
+
+permissions:
+  contents: write
+
+jobs:
+  document:
+    runs-on: ubuntu-latest
+    if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: 'release'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcurl4-openssl-dev libssl-dev libxml2-dev \
+                                  libuv1-dev libgdal-dev libgeos-dev libproj-dev \
+                                  libudunits2-dev
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: |
+            any::roxygen2
+            any::devtools
+            any::testthat
+
+      - name: Roxygenise
+        run: Rscript -e "roxygen2::roxygenise()"
+
+      - name: Check package installs
+        run: Rscript -e "devtools::install(quick = TRUE, upgrade = FALSE)"
+
+      - name: Commit regenerated docs
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git add man NAMESPACE DESCRIPTION
+          if git diff --cached --quiet; then
+            echo "Docs already up to date"
+          else
+            git status --short
+            git commit -m "docs: regenerate man/ and NAMESPACE [skip ci]"
+            git push origin main
+          fi
