@@ -137,7 +137,10 @@ library(cscape)
 # for checking that the machinery works, not for doing science.
 fpath <- create_example_project(
   path             = "D:/model_runs/00_DummyReef",   # a real folder, not tempdir()
-  scenario         = "simple_4sites",              # or "simple_3sites", "complex_9sites"
+  scenario         = "simple_1site",              # smallest fixture — one site on one reef
+  #                = "simple_3sites"              # three sites on one reef
+  #                = "simple_4sites"              # shallow/deep x sheltered/exposed
+  #                = "complex_9sites"             # three reefs, varied depth and K
   scenario_id      = 1010001,
   dummy_demography = TRUE                          # takes a few minutes: brms compiles Stan
 )
@@ -274,7 +277,7 @@ files cannot (see [4. Demography files](#4-demography-files)).
 | Function | Produces |
 |----------|----------|
 | `create_example_project()` | All of the below, plus the directory structure and `ScenarioID.xlsx` |
-| `create_simulated_reef_data()` | A site table (`simple_4sites`, `simple_3sites` or `complex_9sites`) |
+| `create_simulated_reef_data()` | A site table (`simple_1site`, `simple_3sites`, `simple_4sites` or `complex_9sites`) |
 | `create_spatial_data()` | The spatial file (an `sf` object) |
 | `create_connectivity_matrix()` | The connectivity array |
 | `create_temporal_file()` | The temporal file |

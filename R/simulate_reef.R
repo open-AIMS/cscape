@@ -115,13 +115,15 @@ create_base_template <- function(n_sites, site_ids, reef_names, habitats, depths
 
 #' Create a simulated reef site table
 #'
-#' Generates a toy reef site table with the columns C~scape expects. Three
+#' Generates a toy reef site table with the columns C~scape expects. Four
 #' pre-configured layouts are available.
 #'
 #' @param scenario Character. One of:
 #'   \describe{
 #'     \item{`"simple_4sites"`}{4 sites on one reef: shallow/deep x sheltered/exposed}
 #'     \item{`"simple_3sites"`}{3 sites on one reef, uniform depth and exposure}
+#'     \item{`"simple_1site"`}{1 site on one reef — smallest useful test fixture,
+#'       for smoke-testing the plumbing end-to-end}
 #'     \item{`"complex_9sites"`}{9 sites across 3 reefs, varied depth, exposure and K}
 #'   }
 #' @param base_coords Numeric vector of length 2: base longitude and latitude.
@@ -138,6 +140,7 @@ create_base_template <- function(n_sites, site_ids, reef_names, habitats, depths
 #' reef[, c("reef_siteid", "habitat", "depth_med", "ub_med", "k")]
 create_simulated_reef_data <- function(scenario = c("simple_4sites",
                                                     "simple_3sites",
+                                                    "simple_1site",
                                                     "complex_9sites"),
                                        base_coords = c(145, -16),
                                        area_m2     = 10000,
@@ -189,6 +192,32 @@ create_simulated_reef_data <- function(scenario = c("simple_4sites",
     data$ub_sd          <- 0.05
     
     coords <- generate_coords(3, base_coords)
+    
+  } else if (scenario == "simple_1site") {
+    # Smallest useful fixture: one site on one reef. Useful for smoke-testing
+    # the run path end-to-end after fixes to the connectivity dim-drop bug.
+    site_ids   <- c("SoloReef_Site1")
+    reef_names <- "SoloReef"
+    habitats   <- "Slope"
+    depths     <- 5
+    exposures  <- 0.3
+    
+    data <- create_base_template(1, site_ids, reef_names, habitats, depths,
+                                 exposures, area_m2, k_percent, zone_type,
+                                 base_coords)
+    data$k              <- 60
+    data$k_distribution <- 60
+    data$area           <- 62500
+    data$area2d         <- 62500
+    data$area3d         <- 70000
+    data$ratio2d3d      <- 1.12
+    data$sf_area        <- 62500
+    data$area3D_roelf   <- 70000
+    data$Ratio          <- 1.12
+    data$depth_sd       <- 0.5
+    data$ub_sd          <- 0.05
+    
+    coords <- generate_coords(1, base_coords)
     
   } else {
     site_ids <- c(
@@ -580,8 +609,12 @@ create_temporal_file <- function(spatial_file_path,
         larvae_produced <- stats::runif(n_sites, egg_range[1], egg_range[2])
         for (ct in seq_len(n_coral_types)) {
           # connectivity %*% larvae_produced -- rows are DESTINATIONS.
+          # drop = FALSE + explicit 2D reshape keeps the multiplication valid
+          # when n_sites == 1 (default array subset would collapse to scalar).
+          conn_ct <- conn_3d[, , ct, drop = FALSE]
+          dim(conn_ct) <- dim(conn_ct)[1:2]
           temporal$eggs[y, , rep, ct] <-
-            as.vector(conn_3d[, , ct] %*% larvae_produced)
+            as.vector(conn_ct %*% larvae_produced)
         }
       }
     }
@@ -718,6 +751,14 @@ create_scenario_table <- function(data, output_path, sheet_name = "ScenarioID") 
 #' # Or fictional demography, to smoke-test the plumbing
 #' fpath <- create_example_project(
 #'   path             = "D:/model_runs/00_ToyReef",
+#'   dummy_demography = TRUE
+#' )
+#'
+#' # Single-site fixture (smallest useful test, needs the drop = FALSE fix in
+#' # load_data.R and annual_loop.R to run to completion)
+#' fpath <- create_example_project(
+#'   path             = "D:/model_runs/00_SingleSite",
+#'   scenario         = "simple_1site",
 #'   dummy_demography = TRUE
 #' )
 #'
