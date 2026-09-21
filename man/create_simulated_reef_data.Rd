@@ -5,7 +5,7 @@
 \title{Create a simulated reef site table}
 \usage{
 create_simulated_reef_data(
-  scenario = c("simple_4sites", "simple_3sites", "complex_9sites"),
+  scenario = c("simple_4sites", "simple_3sites", "simple_1site", "complex_9sites"),
   base_coords = c(145, -16),
   area_m2 = 10000,
   k_percent = 90,
@@ -17,6 +17,8 @@ create_simulated_reef_data(
 \describe{
 \item{\code{"simple_4sites"}}{4 sites on one reef: shallow/deep x sheltered/exposed}
 \item{\code{"simple_3sites"}}{3 sites on one reef, uniform depth and exposure}
+\item{\code{"simple_1site"}}{1 site on one reef — smallest useful test fixture,
+for smoke-testing the plumbing end-to-end}
 \item{\code{"complex_9sites"}}{9 sites across 3 reefs, varied depth, exposure and K}
 }}
 
@@ -33,7 +35,7 @@ Default \code{c(145, -16)} (Great Barrier Reef).}
 A data frame, one row per site.
 }
 \description{
-Generates a toy reef site table with the columns C~scape expects. Three
+Generates a toy reef site table with the columns C~scape expects. Four
 pre-configured layouts are available.
 }
 \examples{

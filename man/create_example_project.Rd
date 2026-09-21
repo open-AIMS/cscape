@@ -91,6 +91,14 @@ fpath <- create_example_project(
   dummy_demography = TRUE
 )
 
+# Single-site fixture (smallest useful test, needs the drop = FALSE fix in
+# load_data.R and annual_loop.R to run to completion)
+fpath <- create_example_project(
+  path             = "D:/model_runs/00_SingleSite",
+  scenario         = "simple_1site",
+  dummy_demography = TRUE
+)
+
 run_cscape(scenario_id = 1010001, fpath = fpath)
 
 # A project whose scenario runs three replicates of the disturbance file
