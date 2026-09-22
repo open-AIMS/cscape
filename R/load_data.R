@@ -36,6 +36,40 @@ load_reef_spatial <- function(input_data) {
     site_depth = site_depth
   )
 }
+
+#
+# 4D input : [year, site, replicate, variable] -> [year, site, variable]
+# 3D input : [year, site, variable]            -> unchanged (assumes rep
+#                                                 already selected)
+# ------------------------------------------------------------------
+.select_replicate_3d <- function(x, rep_index, name = "array") {
+  d <- dim(x)
+  if (is.null(d)) {
+    stop(name, " has no dim attribute (class = ", paste(class(x), collapse = "/"),
+         "); expected a 3D or 4D array.", call. = FALSE)
+  }
+  
+  if (length(d) == 4L) {
+    # Standard case: subset the replicate dim and collapse it out.
+    x <- x[, , rep_index, , drop = FALSE]
+    new_dim <- dim(x)[-3L]
+    new_dn  <- if (!is.null(dimnames(x))) dimnames(x)[-3L] else NULL
+    dim(x)      <- new_dim
+    dimnames(x) <- new_dn
+    x
+    
+  } else if (length(d) == 3L) {
+    # Already 3D — nothing to subset. Return as-is.
+    x
+    
+  } else {
+    stop(sprintf(
+      "%s has %d dimensions (%s); expected 3 or 4.",
+      name, length(d), paste(d, collapse = " x ")
+    ), call. = FALSE)
+  }
+}
+
 #' Load Reef Temporal (Disturbance) Data
 #'
 #' Extracted from cscape_sim.R lines 105-128
@@ -53,21 +87,32 @@ load_reef_temporal <- function(input_data, rep_index, fts, temp_growth_switch) {
     rootdir_data, "data", input_data$disturbance_file, sep = "/"
   )
   reef_temporal <- readRDS(reef_temporal_file_name)
+  
   # Select the replicate (3rd dimension of each disturbance array)
   rep_index <- as.integer(rep_index)
   if (length(rep_index) != 1L || is.na(rep_index)) {
     stop("rep_index must be a single integer, got: ", paste(rep_index, collapse = ","))
   }
-  n_reps <- dim(reef_temporal$disturbances)[3]
-  if (rep_index < 1L || rep_index > n_reps) {
-    stop(
-      "num_repeats asked for replicate ", rep_index, " but '",
-      input_data$disturbance_file, "' only has ", n_reps, " replicate(s)."
-    )
+  
+  if (length(dim(reef_temporal$disturbances)) == 4L) {
+    n_reps <- dim(reef_temporal$disturbances)[3]
+    if (rep_index < 1L || rep_index > n_reps) {
+      stop(
+        "num_repeats asked for replicate ", rep_index, " but '",
+        input_data$disturbance_file, "' only has ", n_reps, " replicate(s)."
+      )
+    }
   }
-  reef_temporal$disturbances <- reef_temporal$disturbances[, , rep_index, ]
-  reef_temporal$eggs <- reef_temporal$eggs[, , rep_index, ]
-  reef_temporal$temp_growth <- reef_temporal$temp_growth[, , rep_index, ]
+  
+  # Use drop = FALSE + explicit reshape so the site/year/variable dims are
+  # preserved when nsite == 1 (default subsetting would collapse singleton
+  # dims and break the [year, site, var] indexing downstream in site_loop).
+  reef_temporal$disturbances <- .select_replicate_3d(reef_temporal$disturbances,
+                                                     rep_index, "disturbances")
+  reef_temporal$eggs         <- .select_replicate_3d(reef_temporal$eggs,
+                                                     rep_index, "eggs")
+  reef_temporal$temp_growth  <- .select_replicate_3d(reef_temporal$temp_growth,
+                                                     rep_index, "temp_growth")
   # Switch to turn temp_growth off
   if (!temp_growth_switch) {
     reef_temporal$temp_growth <- array(1, dim(reef_temporal$temp_growth))
@@ -76,7 +121,7 @@ load_reef_temporal <- function(input_data, rep_index, fts, temp_growth_switch) {
   not_select_fts <- which(fts != input_data$fts)
   if (length(not_select_fts) > 0) {
     reef_temporal$eggs[, , not_select_fts] <- array(
-      0, dim(reef_temporal$eggs[ , , not_select_fts])
+      0, dim(reef_temporal$eggs[ , , not_select_fts, drop = FALSE])
     )
   }
   message("Temporal loaded (replicate ", rep_index, ")")
@@ -100,7 +145,10 @@ load_connectivity <- function(input_data, site_names) {
       rootdir_data, "data", input_data$connectivity_file, sep = "/"
     )
     reef_connectivity <- readRDS(reef_connectivity_file_name)
-    connec <- reef_connectivity[site_names, site_names, ]
+    # drop = FALSE preserves the 3D array shape when site_names has length
+    # 1 or 2. Without it, single-site runs collapse to a length-N vector
+    # and break the downstream matrix multiplication in annual_loop.R.
+    connec <- reef_connectivity[site_names, site_names, , drop = FALSE]
   } else {
     # Multiple connectivity files
     connec <- list()
@@ -111,7 +159,8 @@ load_connectivity <- function(input_data, site_names) {
         rootdir_data, "data", connectivity[i], sep = "/"
       )
       reef_connectivity <- readRDS(reef_connectivity_file_name)
-      connec[[i + 1]] <- reef_connectivity[site_names, site_names, ]
+      # drop = FALSE as above.
+      connec[[i + 1]] <- reef_connectivity[site_names, site_names, , drop = FALSE]
     }
   }
   message("Connectivity loaded")

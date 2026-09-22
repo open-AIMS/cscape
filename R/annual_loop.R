@@ -88,8 +88,15 @@ annual_loop <- function(year_i, site_names, reef_areas, kappa, reef_temporal,
     }
     connec_t <- connec[[connec_index]]
   }
+  
   for (ft in seq_along(fts)) {
-    abundance_last_year <- (main_envir$out_array[year_index, , , ft, , 5]) |>
+    # Slice a 3D [nsite, n_enh, ncov] chunk out of out_array, preserving all
+    # three dims when nsite == 1. drop = FALSE keeps every dim; we then drop
+    # only the three known-singleton dims we just indexed (year, ft, slot).
+    slice_ay <- main_envir$out_array[year_index, , , ft, , 5, drop = FALSE]
+    dim(slice_ay) <- dim(slice_ay)[c(2, 3, 5)]
+    
+    abundance_last_year <- slice_ay |>
       aperm(c(3, 1, 2)) |>
       rowSums(dims = 2, na.rm = FALSE)
     abundance_last_year <- rowMeans(abundance_last_year, na.rm = TRUE)
@@ -114,14 +121,26 @@ annual_loop <- function(year_i, site_names, reef_areas, kappa, reef_temporal,
   # Pre-compute larvae dispersal for ALL sites at once (instead of per-site)
   larvae_dispersed <- vector(mode = "list", length = length(fts))
   for (ft in seq_along(fts)) {
-    # Extract larvae produced at each site (columns) x enhancement class (rows)
-    lpool_t1 <- (main_envir$out_array[year_index, , , ft, , 5]) |>
+    # Same 3D slice pattern as the loop above.
+    slice_lp <- main_envir$out_array[year_index, , , ft, , 5, drop = FALSE]
+    dim(slice_lp) <- dim(slice_lp)[c(2, 3, 5)]
+    
+    lpool_t1 <- slice_lp |>
       aperm(c(1, 3, 2)) |>
       rowSums(dims = 2, na.rm = FALSE)
-    # Apply connectivity:
-    # larvae_received = connectivity_matrix %*% larvae_produced
+    
+    # Apply connectivity: larvae_received = connectivity_matrix %*% larvae_produced
     # Result: n_sites (destinations) x n_enhancement_classes
-    larvae_dispersed[[ft]] <- connec_t[, , ft] %*% lpool_t1
+    #
+    # For 1-site runs: load_connectivity uses drop = FALSE, so connec_t stays
+    # 3D. Extract the 2D per-FT slice with drop = FALSE too, then collapse the
+    # trailing 1-length dim. rowSums collapses lpool_t1 to a vector when
+    # nsite == 1, so coerce it back to a 1xN matrix before %*%.
+    connec_ft <- connec_t[, , ft, drop = FALSE]
+    dim(connec_ft) <- dim(connec_ft)[1:2]
+    if (!is.matrix(lpool_t1)) lpool_t1 <- matrix(lpool_t1, nrow = 1)
+    
+    larvae_dispersed[[ft]] <- connec_ft %*% lpool_t1
   }
   # Call site_loop function
   values_t <- sapply(site_names, site_loop,
