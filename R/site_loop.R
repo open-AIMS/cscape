@@ -61,10 +61,11 @@ site_loop <- function(site, site_names, year_index, year_index2, year_i, kappa,
   dhw_enhancement_table_ti <- main_envir$DHW_enhancement_table[
     main_envir$DHW_enhancement_table$reef_siteid == site,
   ]
+  # So the else branch below handles the counterfactual case.
   if (nrow(fogging_ti) > 0) {
     fogging_ti <- fogging_ti$reduction
   } else {
-    fogging_ti <- 0  # no fogging = 0 DHW subtracted
+    fogging_ti <- NA      # no intervention (counterfactual)
   }
   rubble_ti <- rubble_i$cover[rubble_i$reef_siteid == site]
   if (length(rubble_ti) == 0) rubble_ti <- 0
