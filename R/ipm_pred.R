@@ -333,10 +333,17 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
   if (dhw_ti < 2) {
     p_mort[dhw_enhance < 0] <- p_mort[dhw_enhance == 0]
   }
-  # single value
-  # 4.37 cm, <60cm2 corals don't bleach in reefmod; this determines which of the
-  # 100 size classes marks the change to >4.37cm
-  juveniles <- max(which(meshpoints_pred < 4.37))
+  
+  # Size-dependent mortality for juveniles. 
+  # Current ReefMod parameterisations says corals <60cm2 don't bleach in reefmod;
+  # this can be used to determine which of the 100 size classes marks the change
+  # to 60cm2 (4.37cm radius, 8.74cm diameter.
+  # We previously ran with 4.37 instead of 8.74cm which was a bug
+  # Emerging literature doesn't support this, following RRAP milestone change to 
+  # affect all sizes equally
+  # juveniles <- max(which(meshpoints_pred < 4.37)) #previous 261002
+  juveniles <- 1 # this means only the first size class will be immune
+  
   # keep same size structure -- reduce cover by certain amount due to this
   # mortality
   nt_pred[(juveniles + NTP_SIZE_START):NTP_SIZE_END, ] <- cov2num_diff(
