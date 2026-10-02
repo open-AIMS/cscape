@@ -37,23 +37,29 @@ discretize size structure.}
 \item{initial_handle}{Logical. Flag to control whether early life transitions
 (e.g., larvae to settlers) are included.}
 
-\item{d_i}{Numeric. Density dependence factor applied to growth transitions.
-Values greater than 1 represent a growth enhancement relative to the baseline
-rates in the unmodified Integral Projection Model (IPM) matrix. Specifically,
-the density dependence mechanism described in the document is used to adjust
-growth probabilities based on coral cover or other density-related factors:
-Values < 1: These indicate reduced growth
-(e.g. due to high density/competition), where probabilities of moving to
-larger size classes are scaled down and redistributed to the diagonal
-(staying the same size). Values = 1: These indicate no change from the
-baseline growth rates defined in the original IPM. Values > 1: These
-represent accelerated growth compared to the baseline, where the probability
-of corals transitioning into larger size classes is increased.}
+\item{d_i}{Numeric. Density dependence factor. Combined with \code{temp_growth}
+as \code{D = d_i * temp_growth}, this multiplies the predicted growth INCREMENT
+(next-year size minus current size) before the growth kernel is built,
+applied symmetrically to both growth and shrinkage:
+\itemize{
+\item Where the baseline increment is positive (growth): multiplied directly
+by \code{D}. \code{D < 1} dampens growth, \code{D = 1} leaves it unchanged, \code{D > 1}
+accelerates it.
+\item Where the baseline increment is negative (shrinkage): multiplied by a
+MIRRORED factor, \code{1 + (1 - D)}, floored at 0. This applies the same-sized
+deviation from 1 that \code{D} represents on the growth side, but reflected to
+the other side of 1 -- less room (\code{D < 1}) makes shrinkage worse, more
+room (\code{D > 1}) makes it milder -- while the floor at 0 stops the
+reflected factor going negative and flipping shrinkage into growth once
+\code{D} exceeds 2 (mathematically possible since \code{d_i} and \code{temp_growth} vary
+independently, even though neither has been observed above ~1.5 alone).
+\code{D} modifies the increment feeding into a freshly-built kernel rather than
+rescaling an already-discretised one, so the kernel is a valid probability
+distribution by construction at every value of \code{D}.
+}}
 
-\item{temp_growth}{Numeric. Modifier for temperature-driven growth effects.
-This is multiplied by d_i, so it is the combination of the two of them that
-determines how much growth is modified. <1, =1 and >1 logic applies as
-detailed for d_i.}
+\item{temp_growth}{Numeric. Modifier for temperature-driven growth effects,
+combined multiplicatively with \code{d_i} into \code{D} -- see \code{d_i}.}
 
 \item{seed}{Integer. Seed for random number generation to ensure
 reproducibility.}

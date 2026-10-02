@@ -44,12 +44,12 @@ taxa_loop <- function(ft, external_eggs_ti, larvae_received_i, temp_growth_ti,
     )
   }
   cover_tot <- sum(unlist(cover_tot))
-  # k_ecorrap and cover_collection are read per coral type.
-  # In practice k_ecorrap is a site property (Functional.Group = "Available.Space"), so all six demography files hold the same value.
+  # k_vitalrate and cover_collection are read per coral type.
+  # In practice k_vitalrate is a site property (Functional.Group = "Available.Space"), so all six demography files hold the same value.
   # Indexing by ft costs nothing when they agree, and still works if the demography workflow ever supplies per-type values.
   cover_collection <- main_envir$ipm_predict$ipm_input[[ft]]$cover_collection
   # Carrying capacity assumed at the survey sites 
-  # Region-specific, from k_ecorrap; default to 90 if not present
+  # Region-specific, from k_vitalrate; default to 90 if not present
   k_collection <- main_envir$ipm_predict$ipm_input[[ft]]$k_collection
   
   # if coral cover is greater than carrying capacity set d_i to 0

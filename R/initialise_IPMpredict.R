@@ -53,11 +53,11 @@ initialise_ipm_predict <- function(rootdir_data, input_data, fts, reef_spatial,
     ]
     # Assumed carrying capacity (percent cover) at the site the data were collected from. 
     # It is region-specific
-    ke <- growth_surv$k_ecorrap
+    ke <- growth_surv$k_vitalrate
     if (is.null(ke)) {
       # if absent, falls back to default of 90
       warning(
-        "`k_ecorrap` is missing from ", growth_surv_file_name,
+        "`k_vitalrate` is missing from ", growth_surv_file_name,
         "; falling back to the default value of 90. Results will not ",
         "match runs using updated demography files",
         call. = FALSE
@@ -68,7 +68,7 @@ initialise_ipm_predict <- function(rootdir_data, input_data, fts, reef_spatial,
         ke$Cluster == input_data$region
       if (sum(ke_idx) != 1L) {
         stop(
-          "`k_ecorrap` in ", growth_surv_file_name, " has ", sum(ke_idx),
+          "`k_vitalrate` in ", growth_surv_file_name, " has ", sum(ke_idx),
           " rows for Cluster '", input_data$region,
           "' with Functional.Group 'Available.Space'; expected exactly 1. ",
           "Available clusters: ",
@@ -82,7 +82,7 @@ initialise_ipm_predict <- function(rootdir_data, input_data, fts, reef_spatial,
     if (verbose) {
       message("  k_collection for ", fts[ft], " (", input_data$region, "): ",
               ipm_input[[ft]]$k_collection,
-              if (is.null(ke)) " Using deafult as k_ecorrap absent" else "")
+              if (is.null(ke)) " Using deafult as k_vitalrate absent" else "")
     }
     # Get covariate values from reef_spatial.
     # reef_spatial is an sf object; dplyr::select() dispatches to sf's method,
@@ -126,8 +126,15 @@ initialise_ipm_predict <- function(rootdir_data, input_data, fts, reef_spatial,
     g_sig_args <- c(g_mu_args, list(dpar = "sigma"))
     sigma_growth <- do.call(pred_fun, g_sig_args)
     s_mu_args <- g_mu_args
-    s_mu_args$object <- model_surv
-    survival <- do.call(pred_fun, s_mu_args)
+    # Use the death model (cloglog + interval offset, predicts mortality) if the demography file has one, otherwise the survival model  #newedit
+    model_dead <- growth_surv$dead_regression  #newedit
+    if (is.null(model_dead)) {  #newedit
+      s_mu_args$object <- model_surv  #newedit
+      survival <- do.call(pred_fun, s_mu_args)  #newedit
+    } else {  #newedit
+      s_mu_args$object <- model_dead  #newedit
+      survival <- 1 - do.call(pred_fun, s_mu_args)  #newedit
+    }  #newedit
     if (is.na(draw)) {
       if (!"robust" %in% names(brm_args) ||
           ("robust" %in% names(brm_args) & brm_args$robust)) {

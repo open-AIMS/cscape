@@ -23,22 +23,26 @@
 #' discretize size structure.
 #' @param initial_handle Logical. Flag to control whether early life transitions
 #' (e.g., larvae to settlers) are included.
-#' @param d_i Numeric. Density dependence factor applied to growth transitions.
-#' Values greater than 1 represent a growth enhancement relative to the baseline
-#' rates in the unmodified Integral Projection Model (IPM) matrix. Specifically,
-#' the density dependence mechanism described in the document is used to adjust
-#' growth probabilities based on coral cover or other density-related factors:
-#' Values < 1: These indicate reduced growth
-#' (e.g. due to high density/competition), where probabilities of moving to
-#' larger size classes are scaled down and redistributed to the diagonal
-#' (staying the same size). Values = 1: These indicate no change from the
-#' baseline growth rates defined in the original IPM. Values > 1: These
-#' represent accelerated growth compared to the baseline, where the probability
-#' of corals transitioning into larger size classes is increased.
-#' @param temp_growth Numeric. Modifier for temperature-driven growth effects.
-#' This is multiplied by d_i, so it is the combination of the two of them that
-#' determines how much growth is modified. <1, =1 and >1 logic applies as
-#' detailed for d_i.
+#' @param d_i Numeric. Density dependence factor. Combined with `temp_growth`
+#' as `D = d_i * temp_growth`, this multiplies the predicted growth INCREMENT
+#' (next-year size minus current size) before the growth kernel is built,
+#' applied symmetrically to both growth and shrinkage:
+#' - Where the baseline increment is positive (growth): multiplied directly
+#'   by `D`. `D < 1` dampens growth, `D = 1` leaves it unchanged, `D > 1`
+#'   accelerates it.
+#' - Where the baseline increment is negative (shrinkage): multiplied by a
+#'   MIRRORED factor, `1 + (1 - D)`, floored at 0. This applies the same-sized
+#'   deviation from 1 that `D` represents on the growth side, but reflected to
+#'   the other side of 1 -- less room (`D < 1`) makes shrinkage worse, more
+#'   room (`D > 1`) makes it milder -- while the floor at 0 stops the
+#'   reflected factor going negative and flipping shrinkage into growth once
+#'   `D` exceeds 2 (mathematically possible since `d_i` and `temp_growth` vary
+#'   independently, even though neither has been observed above ~1.5 alone).
+#' `D` modifies the increment feeding into a freshly-built kernel rather than
+#' rescaling an already-discretised one, so the kernel is a valid probability
+#' distribution by construction at every value of `D`.
+#' @param temp_growth Numeric. Modifier for temperature-driven growth effects,
+#' combined multiplicatively with `d_i` into `D` -- see `d_i`.
 #' @param seed Integer. Seed for random number generation to ensure
 #' reproducibility.
 #'
@@ -105,7 +109,6 @@ create_ipm <- function(ipm_input, ft, wave_exposure, depth_cat, habitat_eco_i,
   size_t1 <- ipm_predict_subset$growth
   # Calculate change in size
   growth <- size_t1 - size_t0
-  pred_growth_i <- size_t0 + growth
   pred_surv_i <- ipm_predict_subset$surv
   # sigma_growth now lives on the SAME per-site-filtered, deduplicated,
   # mesh-point-ordered subset as growth/surv above (previously it was read
@@ -128,15 +131,37 @@ create_ipm <- function(ipm_input, ft, wave_exposure, depth_cat, habitat_eco_i,
   # Clamp bounds
   min_log <- min(log_area_mshpts)
   max_log <- max(log_area_mshpts)
-  # Manually modify the base growth matrix by looping through each column and
-  # modifying cells in the lower triangle by the density dependent parameter and
-  # temperature growth parameter: n is each of 100 size classes
+  # Manually modify the base growth matrix by looping through each column:
+  # n is each of 100 size classes. D = d_i*temp_growth is applied to the
+  # predicted growth INCREMENT before the kernel is discretised, symmetrically
+  # for growth and shrinkage:
+  #   - baseline increment > 0 (growth): multiplied directly by D.
+  #   - baseline increment < 0 (shrinkage): multiplied by a MIRRORED factor,
+  #     1 + (1 - D), floored at 0 -- the same-sized deviation from 1 that D
+  #     represents on the growth side, reflected to the other side of 1, so
+  #     less room makes shrinkage worse and more room makes it milder, without
+  #     ever letting the mirrored factor go negative and flip shrinkage into
+  #     growth (which it otherwise would once D > 2).
+  # A pnorm-based kernel built around any real-valued mean is valid by
+  # construction, so no floor/renormalisation of the discretised kernel is
+  # needed either way.
+  
+  d_combined <- d_i * temp_growth
+  
   for (n in seq_len(n_sizes)) {
-    # mean size at time t+1 from size n of size at time t
-    mu_size_t1 <- pred_growth_i[n]
     # survival probability at time t+1 from size n of size at time t
     mu_surv_size_t1 <- pred_surv_i[n]
-    # Clamp to valid range this is the same but shorter syntax as
+    mu_growth_increment <- growth[n]
+    if (mu_growth_increment >= 0) {
+      mu_growth_increment <- mu_growth_increment * d_combined
+    } else if (mu_growth_increment < 0) {
+      gap <- 1 - d_combined
+      shrink_mult <- max(0, 1 + gap)
+      mu_growth_increment <- mu_growth_increment * shrink_mult
+    }
+    # mean size at time t+1 from size n of size at time t
+    mu_size_t1 <- size_t0[n] + mu_growth_increment
+    # Clamp to valid range
     mu_size_t1 <- max(min(mu_size_t1, max_log), min_log)
     # Using cumulative probability differences (CDF method):
     cdf_upper <- pnorm(log_area_edges[2:(n_sizes + 1)],
@@ -146,52 +171,20 @@ create_ipm <- function(ipm_input, ft, wave_exposure, depth_cat, habitat_eco_i,
                        mean = mu_size_t1, sd = sigma_growth[n]
     )
     prob_array_g[, n] <- cdf_upper - cdf_lower
-    # Option to normalise so all columns sum to 1:
+    # Normalise so the column sums to 1 (pnorm truncation at the mesh edges
+    # means it won't quite already). A zero/NA sum means sigma_growth[n] is
+    # degenerate for this mesh point -- fail loudly rather than silently
+    # producing a zero or NaN column.
     col_sum <- sum(prob_array_g[, n])
-    if (col_sum > 0) {
-      prob_array_g[, n] <- prob_array_g[, n] / col_sum
+    if (is.na(col_sum) || col_sum <= 0) {
+      stop(
+        "create_ipm(): growth kernel column ", n, " has zero or invalid ",
+        "probability mass (sigma_growth[", n, "] = ", sigma_growth[n],
+        "). Check sigma_growth for this mesh point/covariate combination.",
+        call. = FALSE
+      )
     }
-    # The lines below take everything that is growth (i.e. everything that grows
-    # from size class n to anything larger than n) and modifies it by the scalar
-    # d_i*temp_growth.
-    # It then redistributes the difference to the diagonal (size class n).
-    # Step 1: Sum all probabilities in the lower triangle (excluding diagonal)
-    growth_sum <- sum(prob_array_g[n:n_sizes, n])
-    # Step 2: Scale growth probabilities by d_i and temp_growth reduce or
-    # increase the probabilities in lower triangles by d_i (not including the
-    # diagonal) and modify according to temp_growth parameter. This is saying
-    # they have more or less probability of growing to larger size classes.
-    if (n < n_sizes) {
-      prob_array_g[
-        (n + 1):n_sizes,
-        n
-      ] <- d_i * temp_growth * prob_array_g[(n + 1):n_sizes, n]
-    }
-    # Step 3: # Step 3: Calculate the new sum and the difference
-    # Add the difference between previous growth_sum and the new growth_sum_post
-    # following reducing lower triangle
-    # We are just trying to shift the probabilities around without modifying the
-    # total transition probability for a column because that can end up changing
-    # survival and we only want to change growth.
-    growth_sum_post <- sum(prob_array_g[n:n_sizes, n])
-    diff <- growth_sum - growth_sum_post
-    # Step 4: Adjust the diagonal. If diff is negative (growth increased),
-    # we subtract from the diagonal but cap it at zero.
-    # Calculate amount that has been taken from lower triangle and add
-    # (or subtract) it to diagonal.
-    # Ensure diagonal does not go negative.
-    prob_array_g[n, n] <- max(0, prob_array_g[n, n] + diff)
-    # Step 5: Final Re-normalisation
-    # If the diagonal hit zero and we still had 'growth demand' to fulfill,
-    # the column sum will not be 1. We re-normalise to fix this.
-    # Note: this intentionally scales down partial mortality cells
-    # (upper triangle, rows < n) as the only remaining probability mass
-    # available to fund growth demand beyond what the diagonal alone can absorb,
-    # when d_i * temp_growth drives sufficient growth acceleration.
-    col_sum <- sum(prob_array_g[, n])
-    if (col_sum > 0) {
-      prob_array_g[, n] <- prob_array_g[, n] / col_sum
-    }
+    prob_array_g[, n] <- prob_array_g[, n] / col_sum
     # survival cap of 97.5 percent - if survival is >0.975, replace with 0.975
     mu_surv_size_t1 <- min(mu_surv_size_t1, 0.975)
     prob_array_g_s[, n] <- prob_array_g[, n] * mu_surv_size_t1
