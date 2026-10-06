@@ -168,24 +168,18 @@ initialise_populations <- function(out_array, input_data, site_names, fts, kappa
         input_data$heat_tolerance, split = "_")[[1]]
       ) |>
         as.numeric()
-      if (heat_tolerance_init[2] > 0.39) {
-        init_dist <- dnorm(heat_tolerance_classes,
-                           mean = heat_tolerance_init[1], sd = heat_tolerance_init[2]
-        )
-        init_dist[1] <- pnorm(heat_tolerance_classes[1],
-                              mean = heat_tolerance_init[1], sd = heat_tolerance_init[2]
-        )
-        if (length(heat_tolerance_limits) > 3) {
-          factor <- (length(heat_tolerance_limits[1]:heat_tolerance_limits[2]) +
-                       1) / heat_tolerance_limits[3]
-          init_dist[2:heat_tolerance_limits[4]] <- factor *
-            init_dist[2:heat_tolerance_limits[4]]
-          init_dist[heat_tolerance_classes > heat_tolerance_limits[4]] <- 0
-        }
-      } else {
-        init_dist <- rep(0, length(heat_tolerance_classes))
-        init_dist[heat_tolerance_classes == 0] <- 1
-      }
+      # use larval_thermal_tolerance_dist() instead of the
+      # old dnorm-at-centres + hardcoded-class-0 narrow-sd fallback. The old
+      # path discretized to a biased mean (so the initial population disagreed
+      # with every cohort added later and surfaced as an artificial drop in
+      # cover-weighted tolerance in years 1-2), and the sd <= 0.39 branch
+      # one-hot at class 0 regardless of the actual mean
+      init_dist <- larval_thermal_tolerance_dist(
+        heat_tolerance_classes,
+        heat_tolerance_init[1],
+        heat_tolerance_init[2],
+        heat_tolerance_limits
+      )
       # Store in out_array
       out_array[1, site_index, 1, ft, , 1] <- pop_cover_t0$ct0 * init_dist
       out_array[

@@ -120,7 +120,7 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
   ### 5. Then we calculate how many juveniles are allowed to come into the site
   # in this time step given the available space in the site and the max
   # juveniles parameter (max_juvis_m2). This is calculated as max_juvis_m2 *
-  # available_space_i.  
+  # available_space_i.
   ### 6. Finally, we calculate how many juveniles will come into the site in
   # this time step from our connectivity and settlement calculations, and if
   # this number is greater than the number of juveniles allowed to come into the
@@ -151,7 +151,7 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
   # calculate available space in the site
   available_space_i <- area_i * ((kappa_i - cover_tot) / 100)
   # how many juveniles are allowed to come into the site in this time step
-  # given the available space in the site 
+  # given the available space in the site
   max_juvis_cc <- max_juvis_m2 * available_space_i
   new_juvis_allowed <- max_juvis_cc - juvi_count
   # Or, if coral cover is at carrying capacity, then not allowed any juveniles
@@ -377,21 +377,18 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
   }
   # Reference distribution based on last year larvae
   if (year_index == 1) {
-    if (main_envir$heat_tolerance_init[2] > 0.39) {
-      larvae_dist_t0 <- dnorm(
-        main_envir$heat_tolerance_classes,
-        mean = main_envir$heat_tolerance_init[1],
-        sd = main_envir$heat_tolerance_init[2]
-      )
-      larvae_dist_t0[1] <- pnorm(
-        main_envir$heat_tolerance_classes[1],
-        mean = main_envir$heat_tolerance_init[1],
-        sd = main_envir$heat_tolerance_init[2]
-      )
-    } else {
-      larvae_dist_t0 <- rep(0, length(main_envir$heat_tolerance_classes))
-      larvae_dist_t0[main_envir$heat_tolerance_classes == 0] <- 1
-    }
+    # use larval_thermal_tolerance_dist() instead of the
+    # old dnorm-at-centres + hardcoded-class-0 narrow-sd fallback. The old
+    # path discretized to a biased mean (so year 1 reference distribution
+    # disagreed with every cohort added later and surfaced as an artificial
+    # drop in cover-weighted tolerance in years 1-2), and the sd <= 0.39
+    # branch one-hot at class 0 regardless of the actual mean 
+    larvae_dist_t0 <- larval_thermal_tolerance_dist(
+      main_envir$heat_tolerance_classes,
+      main_envir$heat_tolerance_init[1],
+      main_envir$heat_tolerance_init[2],
+      main_envir$heat_tolerance_limits
+    )
   } else {
     tar_array <- main_envir$out_array[year_index, site_index, intervened, ft, , 5]
     sum_array <- sum(tar_array)

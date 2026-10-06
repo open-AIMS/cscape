@@ -10,8 +10,6 @@
 #' the simulation arrays.
 #' @param year_index2 \code{\link[base]{integer}}. Index for temporal
 #' disturbance data.
-#' @param lpool_list \code{\link[base]{list}}. Larval pool data
-#' (Note: this parameter appears to be missing from function definition).
 #' @param connec_t \code{\link[base]{matrix}}. connectivity matrix for larval
 #' dispersal for current timestep.
 #' @param intervention_i \code{\link[base]{data.frame}}. intervention actions
@@ -34,7 +32,7 @@
 #' applying disturbances.
 site_loop <- function(site, site_names, year_index, year_index2, year_i, kappa,
                       reef_temporal, rep_index, cyclone_rep, reef_areas, fts,
-                      totalreef_areas, lpool_list, connec_t, dhw_threshold,
+                      totalreef_areas, connec_t, dhw_threshold,
                       site_depth, intervention_i, intervened_sites, fogging_i,
                       rubble_i, rubble_handle, settle_prob, ext_larv_surv_sett,
                       max_juvis_m2, sensitivity, odds, bleaching_suscept,
@@ -58,8 +56,8 @@ site_loop <- function(site, site_names, year_index, year_index2, year_i, kappa,
   depth_ti <- site_depth$sitedepth[site_depth$reef_siteid == site]
   intervention_ti <- intervention_i[intervention_i$reef_siteid == site, ]
   fogging_ti <- fogging_i[fogging_i$reef_siteid == site, ]
-  dhw_enhancement_table_ti <- main_envir$DHW_enhancement_table[
-    main_envir$DHW_enhancement_table$reef_siteid == site,
+  dhw_enhancement_table_ti <- main_envir$dhw_enhancement_table[
+    main_envir$dhw_enhancement_table$reef_siteid == site,
   ]
   # So the else branch below handles the counterfactual case.
   if (nrow(fogging_ti) > 0) {

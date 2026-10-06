@@ -17,7 +17,6 @@ site_loop(
   reef_areas,
   fts,
   totalreef_areas,
-  lpool_list,
   connec_t,
   dhw_threshold,
   site_depth,
@@ -73,9 +72,6 @@ species.}
 
 \item{totalreef_areas}{\code{\link[base]{numeric}}. Total area of all reef
 sites combined.}
-
-\item{lpool_list}{\code{\link[base]{list}}. Larval pool data
-(Note: this parameter appears to be missing from function definition).}
 
 \item{connec_t}{\code{\link[base]{matrix}}. connectivity matrix for larval
 dispersal for current timestep.}
