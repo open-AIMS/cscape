@@ -490,6 +490,7 @@ from the sheet entirely.
 |--------|----------------|-------------------------|
 | Coral deployment | a value in `InterventionYears_start` | `Reef_siteids`, `Deployment area`, `TotalCorals`, `species`, `species_proportions`, `Enhancement`, `InterventionYears_start`, `duration`, `frequency` |
 | Fogging | a value in any of `Fogging_sites`, `Fogging_start`, `Fogging_reducer` | all three |
+| Sub-area split without deployment | `split_without_intervention = Yes` on a counterfactual row (`Intervention = No`). Rejected with an error if `Intervention = Yes`. | `Reef_siteids`, `Deployment area` |
 
 `Deployment_density` is optional even for a configured deployment — absent or blank means 1.5 corals per m² of available space.
 
@@ -619,6 +620,7 @@ SCENARIO_MODULES$rubble <- list(
 | `Fogging_start` | Year fogging begins |
 | `Fogging_reducer` | Proportional reduction in bleaching mortality due to fogging |
 | `Deployment_density` | Corals per m² of *available* space a deployment site can accept. Caps the deployment — the model plants the smaller of `TotalCorals` and what this density allows. Optional: omit the column or leave the cell blank for the default of `1.5`. |
+| `split_without_intervention` | Opt-in. Set to `Yes` on a counterfactual row (`Intervention = No`) to carry the paired intervention run's within-site split (same `Deployment area`, same `Reef_siteids`, zero corals deployed) so the two runs line up slice-for-slice in the output array. Required for the `autoplot(type = "deployment_vs_non")` comparison. Leave blank / `No` / `NA` on all other rows — no behaviour change. Setting `Yes` AND `Intervention = Yes` is rejected with an error. |
 
 If `InterventionYears_start` is `NA`, no coral addition is set up. If it is set but
 `Deployment area` is `NA`, the model expects a pre-built
@@ -1284,6 +1286,7 @@ disturbance arrays, and used again by `save_outputs()` to build the `_rep_N` fil
 | `ScenarioID.xlsx is missing N required column(s)` | A header is absent or mistyped. The message names each one, and flags close matches differing only in case or spacing. Sheets still using `RCP` need it renamed to `num_repeats`. See [Which columns does your sheet need?](#which-columns-does-your-sheet-need). |
 | `... Required because a coral deployment is configured` | The sheet sets `InterventionYears_start` but does not carry the nine deployment columns. Either add them, or clear that cell to make the run a counterfactual. |
 | `... Required because fogging is configured` | One or two fogging cells are filled. Fogging needs all three of `Fogging_sites`, `Fogging_start`, `Fogging_reducer`, or none. |
+| `split_without_intervention = Yes is incompatible with Intervention = Yes` | The flag is for counterfactual rows only. Clear it on the intervention row, or clear `Intervention` on the counterfactual row — not both. |
 | `Excel appears to have autoformatted this num_repeats cell as a TIME` | Typing `1:4` into an unformatted cell stores `1:04:00 AM`. Format the column as Text and retype, use `'1:4`, or use `1,2,3,4`. |
 | `num_repeats asked for replicate N but <file> only has M replicate(s)` | The spec names a replicate beyond dimension 3 of the disturbance file |
 | `rep_index must be a single replicate index` | `run_cscape()` runs one simulation; use `run_cscape_batch()` for several replicates |
@@ -1299,6 +1302,7 @@ disturbance arrays, and used again by `save_outputs()` to build the `_rep_N` fil
 | `Lambda was not computed for this run` | Slot 107 is left at zero unless enabled in `taxa_loop()`. Turn it on and re-run before plotting it. |
 | `compare = "counterfactual" failed: ...` | The message names the cause: an empty `counterfactual` cell, a missing column, or a counterfactual run that hasn't been executed. Fix it, or pass `compare = <cscape_output>` explicitly. |
 | `autoplot()` reports *"no overlapping years"* or *"no overlapping sites"* | The runs cover disjoint site names or year ranges. Check they used the same spatial file and overlapping `Year_Start` / `Year_End`. |
+| `deployment_vs_non` autoplot shows empty / zero bars for the counterfactual | The counterfactual didn't carry the sub-area split, so the "deployment" slice of its output array is empty. Set `split_without_intervention = Yes` on the counterfactual row, copy its `Deployment area` and `Reef_siteids` from the intervention row, delete the stale `Interventions<id>.RData` and `Array_scenario_<id>_rep_<N>_draw_<D>.rds`, and rerun. |
 | Facet strip labels look truncated or identical | Long site names are trimmed to their distinguishing part. If two sites differ only by a shared suffix, the full names are kept and the strips may be wide. |
 
 ---
