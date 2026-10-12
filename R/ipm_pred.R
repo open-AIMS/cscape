@@ -217,7 +217,9 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
     # thermal tolerance, the sum should be equal to settlers_allowed
     settlers_i <- d_sett * settlers_i
   }
-  # we don't want partial settlers
+  # we don't want partial settlers (settlers are small and numerous, so
+  # rounding them has negligible effect). Colony abundances further down are
+  # kept continuous, as the IPM represents a continuum.
   settlers_i <- round(settlers_i)
   # Only log when juvenile cap was exceeded (store in memory buffer)
   if (hit_cap == 1) {
@@ -267,11 +269,11 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
       if (number_corals_space > 0) {
         if (number_corals_space > intervention_ti_ft$no_int_corals) {
           nt_pred[NTP_SIZE, ] <- nt_pred[NTP_SIZE, ] +
-            round(intervention_ti_ft$no_int_corals *
-                    (distribution %*% t(tolerance_dist)))
+            intervention_ti_ft$no_int_corals *
+            (distribution %*% t(tolerance_dist))
         } else {
           nt_pred[NTP_SIZE, ] <- nt_pred[NTP_SIZE, ] +
-            round(number_corals_space * (distribution %*% t(tolerance_dist)))
+            number_corals_space * (distribution %*% t(tolerance_dist))
         }
       }
     }
@@ -424,7 +426,7 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
   added[2, ] <- dist_larvae * (1 - plasticity) * larvae + dist_random *
     plasticity * larvae
   # Actual change to coral population size abundance vector
-  nt1_pred <- round(nt_pred + added)
+  nt1_pred <- nt_pred + added
   # this is settlers post juvenile cap
   # this is so this gets saved in the output array; it will be zeroed at the
   # start of the next timestep

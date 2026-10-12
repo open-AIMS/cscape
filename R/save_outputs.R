@@ -71,6 +71,9 @@ save_outputs <- function(out_array, input_data, draw = NA, filename = NULL) {
     }
     
     dir.create(dirname(array_file), showWarnings = FALSE, recursive = TRUE)
+    # The model runs on continuous abundances; round the saved abundances to
+    # 1 decimal place to keep file sizes down (cover is saved as is)
+    out_array[, , , , , VAL_NT] <- round(out_array[, , , , , VAL_NT], 1)
     saveRDS(object = out_array, file = array_file)
     print(paste("Saved output array:", array_file))
     invisible(list(array_file = array_file))
@@ -180,6 +183,9 @@ save_all <- function(out_array, input_data = NULL, reef_spatial = NULL,
   dir.create(dirname(array_file), showWarnings = FALSE, recursive = TRUE)
   dir.create(dirname(adria_file), showWarnings = FALSE, recursive = TRUE)
   
+  # The model runs on continuous abundances; round the saved abundances to
+  # 1 decimal place to keep file sizes down (cover is saved as is)
+  out_array[, , , , , VAL_NT] <- round(out_array[, , , , , VAL_NT], 1)
   saveRDS(object = out_array, file = array_file)
   message("Saved output array: ", array_file)
   

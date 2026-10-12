@@ -34,7 +34,8 @@ site_loop(
   main_envir,
   reef_spatial,
   larvae_dispersed,
-  seed = 3381
+  seed = 3381,
+  quasi_extinction_threshold = 1
 )
 }
 \arguments{
@@ -128,6 +129,13 @@ number of larvae received at each destination site after applying the
 connectivity matrix.}
 
 \item{seed}{\code{\link[base]{integer}}. Random seed for reproducibility.}
+
+\item{quasi_extinction_threshold}{\code{\link[base]{numeric}}. Abundances
+are continuous (fractional individuals allowed), so a functional type is
+treated as locally extinct when its total number of individuals at the
+site -- summed across all size classes, thermal tolerance classes and both
+deployment / non-deployment sub-areas -- falls below this value. Its
+colonies, cover, eggs and larvae at the site are then set to zero.}
 }
 \value{
 \code{\link[base]{array}}. Population data for all coral functional

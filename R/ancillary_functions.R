@@ -213,7 +213,7 @@ cov2num_diff <- function(meshpoints_pred, nt_pred, polygon_area, p_mort) {
   proportion_meshpoints[is.nan(proportion_meshpoints)] <- 0
   # anna changed matrix multiplication here to normal multiplication
   area_new <- new_coralarea * proportion_meshpoints
-  round(t(area_new) / areas)
+  t(area_new) / areas
 }
 
 #' Larval Thermal-Tolerance Distribution

@@ -23,6 +23,12 @@
 #' Each element is a matrix (n_sites x n_enhancement_classes) containing the
 #' number of larvae received at each destination site after applying the
 #' connectivity matrix.
+#' @param quasi_extinction_threshold \code{\link[base]{numeric}}. Abundances
+#' are continuous (fractional individuals allowed), so a functional type is
+#' treated as locally extinct when its total number of individuals at the
+#' site -- summed across all size classes, thermal tolerance classes and both
+#' deployment / non-deployment sub-areas -- falls below this value. Its
+#' colonies, cover, eggs and larvae at the site are then set to zero.
 #'
 #' @return \code{\link[base]{array}}. Population data for all coral functional
 #' types at the site.
@@ -36,7 +42,8 @@ site_loop <- function(site, site_names, year_index, year_index2, year_i, kappa,
                       site_depth, intervention_i, intervened_sites, fogging_i,
                       rubble_i, rubble_handle, settle_prob, ext_larv_surv_sett,
                       max_juvis_m2, sensitivity, odds, bleaching_suscept,
-                      main_envir, reef_spatial, larvae_dispersed, seed = 3381) {
+                      main_envir, reef_spatial, larvae_dispersed, seed = 3381,
+                      quasi_extinction_threshold = 1) {
   set.seed(seed)
   site_index <- which(site == site_names)
   # this is in m2
@@ -279,6 +286,17 @@ site_loop <- function(site, site_names, year_index, year_index2, year_i, kappa,
                             simplify = "array"
     )
     values_i[1, , , ] <- aperm(values_i_temp, c(3, 1, 2))
+  }
+  # Quasi-extinction, applied at the site level (both sub-areas combined) so
+  # the outcome does not depend on whether the site was split for deployment.
+  # values_i is [sub-area, ft, tolerance class, value]
+  for (ft in seq_along(fts)) {
+    n_site_ft <- sum(values_i[, ft, , VAL_SIZE], na.rm = TRUE)
+    if (n_site_ft < quasi_extinction_threshold) {
+      # cover, internal eggs and larvae (VAL_NT_PRED[1:2]) and size classes;
+      # incoming eggs / settler records are left as they are
+      values_i[, ft, , c(VAL_COVER, VAL_NT_PRED[1:2], VAL_SIZE)] <- 0
+    }
   }
   values_i
 }
