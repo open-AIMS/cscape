@@ -187,8 +187,12 @@ initialise_populations <- function(out_array, input_data, site_names, fts, kappa
         VAL_NT_PRED
       ] <- t(t(init_dist)) %*% pop_cover_t0$nt0
       # Setup intervention sites
+      # Also fires for split_without_intervention scenarios: builds the sub-area
+      # split even though no corals are being deployed, so output-array shape
+      # matches the matching intervention run.
       if (
-        input_data$intervention == "Yes" &&
+        (input_data$intervention == "Yes" ||
+         isTRUE(input_data$split_without_intervention)) &&
         site %in% unique(coral_intervention$reef_siteid)
       ) {
         if (coral_intervention$m2[coral_intervention$reef_siteid == site][1] <
