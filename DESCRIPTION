@@ -38,6 +38,7 @@ Imports:
     readxl,
     sf,
     tictoc,
+    withr,
     writexl
 Suggests:
     knitr,
