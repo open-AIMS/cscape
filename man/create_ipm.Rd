@@ -13,8 +13,7 @@ create_ipm(
   meshpoints_ft,
   initial_handle,
   d_i,
-  temp_growth,
-  seed = 3381
+  temp_growth
 )
 }
 \arguments{
@@ -60,9 +59,6 @@ distribution by construction at every value of \code{D}.
 
 \item{temp_growth}{Numeric. Modifier for temperature-driven growth effects,
 combined multiplicatively with \code{d_i} into \code{D} -- see \code{d_i}.}
-
-\item{seed}{Integer. Seed for random number generation to ensure
-reproducibility.}
 }
 \value{
 Matrix. The full IPM matrix (pmat) for the given functional type and

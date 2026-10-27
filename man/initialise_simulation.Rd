@@ -7,7 +7,10 @@
 initialise_simulation(input_data, rubble_handle = FALSE)
 }
 \arguments{
-\item{input_data}{input_data list}
+\item{input_data}{input_data list. \code{input_data$seed} (optional, default
+3381) is mixed with \code{input_data$rep_index} and \code{input_data$draw} via
+\code{derive_run_seed()} into \code{main_envir$run_seed}, which every RNG site
+keys off.}
 
 \item{rubble_handle}{Enable rubble handling}
 }

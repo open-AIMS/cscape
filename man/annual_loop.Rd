@@ -30,8 +30,7 @@ annual_loop(
   odds,
   bleaching_suscept,
   main_envir,
-  reef_spatial,
-  seed = 3381
+  reef_spatial
 )
 }
 \arguments{
@@ -107,12 +106,13 @@ susceptibility for each coral type.}
 values for each coral type.}
 
 \item{main_envir}{Environment. Main environment holding global variables and
-arrays.}
+arrays. Must carry \code{main_envir$run_seed} -- the per-run seed derived in
+\code{cscape_sim()} / \code{initialise_simulation()} from \verb{(seed, rep_index, draw)}.
+Every random draw in this function and its descendants keys off it via
+\code{keyed_draw()}.}
 
 \item{reef_spatial}{\code{\link[base]{data.frame}}. Spatial information for
 each reef site.}
-
-\item{seed}{\code{\link[base]{integer}}. Random seed for reproducibility.}
 }
 \value{
 \code{\link[base]{array}} with updated population data for the year

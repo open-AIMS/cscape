@@ -43,8 +43,6 @@
 #' distribution by construction at every value of `D`.
 #' @param temp_growth Numeric. Modifier for temperature-driven growth effects,
 #' combined multiplicatively with `d_i` into `D` -- see `d_i`.
-#' @param seed Integer. Seed for random number generation to ensure
-#' reproducibility.
 #'
 #' @return Matrix. The full IPM matrix (pmat) for the given functional type and
 #' site, including transitions across early and continuous life stages
@@ -61,9 +59,8 @@
 #' - The resulting IPM is used to simulate annual transitions in coral
 #'   population models.
 create_ipm <- function(ipm_input, ft, wave_exposure, depth_cat, habitat_eco_i,
-                       meshpoints_ft, initial_handle, d_i, temp_growth,
-                       seed = 3381) {
-  set.seed(seed)
+                       meshpoints_ft, initial_handle, d_i, temp_growth)  {
+  
   n_sizes <- length(meshpoints_ft)
   # Vector of 100 meshpoints in units log(area) in cm2
   log_area_mshpts <- log(to_area(meshpoints_ft))

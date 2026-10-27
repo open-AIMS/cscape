@@ -31,7 +31,11 @@ after completion.}
 each year.}
 
 \item{seed}{\code{\link[base]{integer}}. Random seed for reproducibility
-(default 3381).}
+(default 3381). Mixed with \code{input_data$rep_index} and \code{input_data$draw} once
+at the top of the run via \code{derive_run_seed()} into \code{main_envir$run_seed};
+every RNG site downstream keys off \code{run_seed}, not the raw \code{seed}, so
+scenarios run with matching (seed, rep_index, draw) can be paired for
+Control-Impact comparison. See \code{keyed_draw()} in \code{ancillary_functions.R}.}
 
 \item{verbose}{\code{\link[base]{logical}}, whether to print messages.}
 

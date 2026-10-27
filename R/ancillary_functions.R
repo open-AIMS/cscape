@@ -407,3 +407,74 @@ check_scenario_columns <- function(scenarios, required = SCENARIO_COLUMNS) {
     call. = FALSE
   )
 }
+
+#' Derive a run-level seed from the three identifiers that pin a simulation run
+#'
+#' `cscape_sim()` and `initialise_simulation()` call this once per run to turn
+#' the user-visible `seed`, `rep_index` and posterior `draw` into a single
+#' deterministic integer that every keyed draw downstream mixes into its key.
+#'
+#' Note what is NOT in the key: the scenario id, intervention state, or any
+#' sub-area index. That is deliberate -- see keyed_draw() for why.
+#'
+#' @param seed Integer. Top-level seed from the runner (default 3381).
+#' @param rep_index Integer. Replicate of the disturbance file for this run.
+#'   NULL / NA are both tagged as "NA" so the derived seed is stable.
+#' @param draw Posterior draw index. NA (mean demography) and a numeric draw
+#'   are both tagged, so switching between the two gives distinct run seeds
+#'   rather than collisions.
+#' @return Integer scalar run_seed, suitable to pass to `keyed_draw()`.
+#' @importFrom digest digest2int
+#' @export
+derive_run_seed <- function(seed, rep_index, draw) {
+  seed_tag  <- as.character(as.integer(seed))
+  rep_tag   <- if (is.null(rep_index) || is.na(rep_index)) "NA" else as.character(as.integer(rep_index))
+  draw_tag  <- if (is.null(draw)      || is.na(draw))      "NA" else as.character(draw)
+  digest::digest2int(paste(seed_tag, rep_tag, draw_tag, sep = "_"))
+}
+
+#' Key-anchored random draw
+#'
+#' Scopes an RNG call to a deterministic seed derived from its key, instead
+#' of consuming from the global RNG stream. Same key -> same value regardless
+#' of how many other draws have happened in the session.
+#'
+#' Use this for every random call inside the simulation engine (heritability
+#' draw, random connectivity sampling, any future resample). It decouples the
+#' value from call order, which gives two properties the previous approach
+#' did not have:
+#'
+#' - Control-Impact pairing is automatic. The counterfactual run
+#'   (`intervened = "no"`) and the intervention run (`intervened = "yes"`)
+#'   for the same (year, site, FT, sub_area) tuple hit the same key and
+#'   therefore draw the same value. Differences between the two slices come
+#'   from the intervention, not from RNG 
+#'
+#' - Cross-scenario pairing works for the same reason: two scenarios run
+#'   with the same `seed`, `rep_index` and `draw` share the same run_seed,
+#'   so matching (year, site, FT, sub_area) tuples match on key. Scenario
+#'   id is not in the key.
+#'
+#'
+#' RNG state is scoped by `withr::with_seed`, so the global stream is
+#' restored on exit. Nothing outside this function can observe or depend
+#' on the key -- there is no leak.
+#'
+#' @param run_seed Integer scalar from `derive_run_seed()`.
+#' @param ... Pieces of the key, passed separately (not as a vector) so a
+#'   coercion mistake stays local to one draw. The first piece should be a
+#'   short string tag identifying the draw site (`"h"`, `"connec"`), the rest
+#'   are coordinates that make this draw unique within the run
+#'   (`year_index`, `site_index`, `ft`, `sub_area`).
+#' @param expr Expression producing the draw. Lazily evaluated inside the
+#'   scoped seed context.
+#' @return The value of `expr`.
+#' @importFrom digest digest2int
+#' @importFrom withr with_seed
+#' @export
+keyed_draw <- function(run_seed, ..., expr) {
+  key <- digest::digest2int(
+    paste(c(run_seed, ...), collapse = "_")
+  )
+  withr::with_seed(key, expr)
+}

@@ -3,7 +3,10 @@
 #' Create main_envir for per-timestep control.
 #' This allows running simulation year by year from Julia.
 #'
-#' @param input_data input_data list
+#' @param input_data input_data list. `input_data$seed` (optional, default
+#'   3381) is mixed with `input_data$rep_index` and `input_data$draw` via
+#'   `derive_run_seed()` into `main_envir$run_seed`, which every RNG site
+#'   keys off.
 #' @param rubble_handle Enable rubble handling
 #' @return main_envir environment with all simulation state
 #' @export
@@ -91,6 +94,12 @@ initialise_simulation <- function(input_data, rubble_handle = FALSE) {
   main_envir$max_juvis_m2 <- ipm_predict$ecology$juvi_cap_new
   main_envir$intervention <- interv_data$coral_intervention
   
+  # Per-run seed for keyed draws. The year-by-year Julia entry point
+  # bypasses cscape_sim(), so main_envir$run_seed must be set here too --
+  # otherwise ipm_pred() falls back to run_seed = 0L.
+  seed <- if (is.null(input_data$seed)) 3381L else as.integer(input_data$seed)
+  main_envir$run_seed <- derive_run_seed(seed, rep_index, input_data$draw)
+  
   main_envir$fun_path <- fun_path
   
   message(
@@ -99,6 +108,11 @@ initialise_simulation <- function(input_data, rubble_handle = FALSE) {
   )
   message(
     "sites:", length(site_names), "| FTs:", length(fts)
+  )
+  message(
+    "run_seed:", main_envir$run_seed,
+    " (seed=", seed, ", rep=", rep_index,
+    ", draw=", ifelse(is.na(input_data$draw), "NA", input_data$draw), ")"
   )
   main_envir
 }

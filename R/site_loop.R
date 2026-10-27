@@ -1,9 +1,9 @@
 #' site_loop
 #'
 #' Simulates coral population dynamics for a single reef site in a given year.
-#' 
+#'
 #' @inheritParams annual_loop
-#' 
+#'
 #' @param site \code{\link[base]{character}} vector containing name of the
 #' specific reef site being processed.
 #' @param year_index \code{\link[base]{integer}}. Index of the current year in
@@ -35,16 +35,20 @@
 #'
 #' @description Processes coral dynamics for a single site, handling both
 #' intervened and non-intervened areas, calculating larval connectivity, and
-#' applying disturbances.
+#' applying disturbances. The sub-area index (1 = non-deployment, 2 =
+#' deployment) is passed through to `taxa_loop` and on to `ipm_pred` so each
+#' sub-area's RNG draws key off `(year_index, site_index, ft, sub_area)` --
+#' the counterfactual and intervention slices of out_array therefore share
+#' the same draws at matching tuples, and two scenarios run with matching
+#' (seed, rep_index, draw) pair up the same way (see `keyed_draw()`).
 site_loop <- function(site, site_names, year_index, year_index2, year_i, kappa,
                       reef_temporal, rep_index, cyclone_rep, reef_areas, fts,
                       totalreef_areas, connec_t, dhw_threshold,
                       site_depth, intervention_i, intervened_sites, fogging_i,
                       rubble_i, rubble_handle, settle_prob, ext_larv_surv_sett,
                       max_juvis_m2, sensitivity, odds, bleaching_suscept,
-                      main_envir, reef_spatial, larvae_dispersed, seed = 3381,
+                      main_envir, reef_spatial, larvae_dispersed,
                       quasi_extinction_threshold = 1) {
-  set.seed(seed)
   site_index <- which(site == site_names)
   # this is in m2
   area_i <- reef_areas[site_index]
@@ -120,9 +124,18 @@ site_loop <- function(site, site_names, year_index, year_index2, year_i, kappa,
     intervened <- c(FALSE, TRUE)
     # Calculate intervention area split ONCE outside the loop
     # avoids recalculating the same values on every iteration
+    # Site-filtered m2 lookup — matches initialise_arrays.R's pattern (line 198-201).
+    # Today the schema has one scalar Deployment area per scenario so this is
+    # equivalent to m2[1], but if the schema is ever extended to per-site deployment
+    # areas (plausible — mirrors how species_proportions already supports per-species),
+    # the unfiltered m2[1] would silently use site 1's area for every site year-by-year
+    # while initialise_arrays would correctly stay per-site. See issue #257.
+    m2_site <- main_envir$coral_intervention$m2[
+      main_envir$coral_intervention$reef_siteid == site
+    ][1]
     intervened_area_i <- c(
-      area_i - main_envir$coral_intervention$m2[1],
-      main_envir$coral_intervention$m2[1]
+      area_i - m2_site,
+      m2_site
     )
     # Build both nt_lists at once outside the loop
     # avoids reading out_array twice (once per sub-area) inside the loop
@@ -164,7 +177,7 @@ site_loop <- function(site, site_names, year_index, year_index2, year_i, kappa,
       proportional_intervened_area <- c(0, 1)
       # Non-deployment sub-area: no space left, zero it out
       values_i[1, , , ] <- array(0, dim = dim(values_i)[2:4])
-      # Deployment sub-area: full site area
+      # Deployment sub-area: full site area (sub_area = 2).
       # nt1_list is a placeholder kept for compatibility with `taxa_loop`
       # signature.
       # It is not currently populated — `taxa_loop` handles next timestep state
@@ -182,18 +195,21 @@ site_loop <- function(site, site_names, year_index, year_index2, year_i, kappa,
                               dhw_threshold, depth_ti,
                               intervention_ti = intervention_slot_2,
                               intervened = intervened[2],
+                              sub_area = 2L,
                               proportional_intervened_area_ti = proportional_intervened_area[2],
                               dhw_enhancement_table_ti, fogging_ti, rubble_ti,
                               settle_prob, ext_larv_surv_sett, max_juvis_m2,
                               sensitivity, odds, bleaching_suscept,
-                              main_envir, reef_spatial, seed, simplify = "array"
+                              main_envir, reef_spatial, simplify = "array"
       )
       values_i[2, , , ] <- aperm(values_i_temp, c(3, 1, 2))
     } else {
       # This is the main logic for the intervened sites
       # calculates the proportion area
       proportional_intervened_area <- intervened_area_i / area_i
-      # Call taxa loop with adjusted values
+      # Call taxa loop with adjusted values. i = sub-area index (1 =
+      # non-deployment, 2 = deployment); passed through as sub_area so RNG
+      # draws key off it.
       for (i in 1:2) {
         # `nt1_list` is a placeholder kept for compatibility with `taxa_loop`
         # signature. It is not currently populated — `taxa_loop` handles next
@@ -218,17 +234,22 @@ site_loop <- function(site, site_names, year_index, year_index2, year_i, kappa,
                                 dhw_threshold, depth_ti,
                                 intervention_ti = intervention_slot,
                                 intervened = intervened[i],
+                                sub_area = as.integer(i),
                                 proportional_intervened_area_ti = proportional_intervened_area[i],
                                 dhw_enhancement_table_ti, fogging_ti, rubble_ti,
                                 settle_prob, ext_larv_surv_sett, max_juvis_m2,
                                 sensitivity, odds, bleaching_suscept,
-                                main_envir, reef_spatial, seed, simplify = "array"
+                                main_envir, reef_spatial, simplify = "array"
         )
         values_i[i, , , ] <- aperm(values_i_temp, c(3, 1, 2))
       }
     }
   } else {
-    # Non-intervened site — run for non-deployment sub-area only
+    # Non-intervened site — run for non-deployment sub-area only (sub_area = 1).
+    # Counterfactual (no-intervention) scenario and the non-deployment slice
+    # of the intervention scenario therefore hit the same (year, site, FT,
+    # sub_area) keys and share RNG draws, which is what Control-Impact
+    # pairing wants.
     nt_list <- vector(mode = "list", length = length(fts))
     for (ft in seq_along(fts)) {
       # Take nt from that previously stored in the out$pop. This still has
@@ -273,6 +294,7 @@ site_loop <- function(site, site_names, year_index, year_index2, year_i, kappa,
                             depth_ti,
                             intervention_ti,
                             intervened,
+                            sub_area = 1L,
                             proportional_intervened_area_ti = 1,
                             dhw_enhancement_table_ti,
                             fogging_ti,
@@ -282,7 +304,7 @@ site_loop <- function(site, site_names, year_index, year_index2, year_i, kappa,
                             max_juvis_m2,
                             sensitivity, odds,
                             bleaching_suscept,
-                            main_envir, reef_spatial, seed,
+                            main_envir, reef_spatial,
                             simplify = "array"
     )
     values_i[1, , , ] <- aperm(values_i_temp, c(3, 1, 2))

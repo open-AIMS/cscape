@@ -37,12 +37,18 @@
 #' @param bleaching_suscept List. Bleaching susceptibility parameters for each
 #' functional type.
 #' @param main_envir Environment. The main environment containing shared data
-#' structures and parameters.
+#' structures and parameters. Must carry `main_envir$run_seed`; when absent
+#' (e.g. in a test fixture that bypasses `cscape_sim`) the heritability
+#' draw falls back to run_seed = 0L. That fallback is stable within a
+#' session but is NOT a substitute for the real derivation -- do not rely
+#' on it in production runs.
 #' @param ipm_pd_mat Matrix. Transition probability matrix for the population
 #' dynamics model.
 #' @param year_index Integer. Index of the current year in the simulation.
 #' @param site_index Integer. Index of the current site in the simulation.
-#' @param intervened Logical. Whether the site is under intervention.
+#' @param intervened Logical. Whether to apply the intervention this call.
+#'   Not in the RNG key — see `taxa_loop()`'s sub_area docs.
+#' @param sub_area Integer. 1 = non-deployment, 2 = deployment. Default 1L
 #'
 #' @return Matrix. Updated population structure for the current site and
 #' functional type.
@@ -51,8 +57,7 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
                      intervention_ti_ft, dhw_enhance, fogging, rubble,
                      settle_prob, ext_larv_surv_sett, max_juvis_m2, sensitivity,
                      odds, bleaching_suscept, main_envir, ipm_pd_mat,
-                     year_index, site_index, intervened, seed = 3381) {
-  set.seed(seed)
+                     year_index, site_index, intervened, sub_area = 1L) {
   # list of six entries containing the meshpoints (in diameter) of each coral
   # type
   meshpoints <- main_envir$ipm_predict$ecology$meshpoints
@@ -336,12 +341,12 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
     p_mort[dhw_enhance < 0] <- p_mort[dhw_enhance == 0]
   }
   
-  # Size-dependent mortality for juveniles. 
+  # Size-dependent mortality for juveniles.
   # Current ReefMod parameterisations says corals <60cm2 don't bleach in reefmod;
   # this can be used to determine which of the 100 size classes marks the change
   # to 60cm2 (4.37cm radius, 8.74cm diameter.
   # We previously ran with 4.37 instead of 8.74cm which was a bug
-  # Emerging literature doesn't support this, following RRAP milestone change to 
+  # Emerging literature doesn't support this, following RRAP milestone change to
   # affect all sizes equally
   # juveniles <- max(which(meshpoints_pred < 4.37)) #previous 261002
   juveniles <- 1 # this means only the first size class will be immune
@@ -384,7 +389,7 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
     # path discretized to a biased mean (so year 1 reference distribution
     # disagreed with every cohort added later and surfaced as an artificial
     # drop in cover-weighted tolerance in years 1-2), and the sd <= 0.39
-    # branch one-hot at class 0 regardless of the actual mean 
+    # branch one-hot at class 0 regardless of the actual mean
     larvae_dist_t0 <- larval_thermal_tolerance_dist(
       main_envir$heat_tolerance_classes,
       main_envir$heat_tolerance_init[1],
@@ -409,12 +414,17 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
   }
   # Reference distribution based on coral cover past 10 years
   heritability <- stsp_num(main_envir$input_data$heritability)
-  # dist_larvae<-Cover_t0+dnorm(1,mean=heritability[1],sd=heritability[2])*(Cover_t1-Cover_t0)
-  # #check to do mean of categories, repeat for sd, allocate larave
-  # accordingly
-  dist_larvae <- larvae_dist_t0 +
-    rnorm(1, mean = heritability[1], sd = heritability[2] ) *
-    (larvae_dist_t1 - larvae_dist_t0)
+  # Keyed draw : one deterministic value per (year, site, FT, sub_area),
+  # not tied to call order. Clamp to [0, 1] (issue #274): h is a mixing weight.
+  run_seed <- if (!is.null(main_envir$run_seed)) main_envir$run_seed else 0L
+  h_draw <- keyed_draw(
+    run_seed, "h", year_index, site_index, ft, sub_area,
+    expr = rnorm(1, mean = heritability[1], sd = heritability[2])
+  )
+  h_draw <- min(1, max(0, h_draw))
+
+  dist_larvae <- larvae_dist_t0 + h_draw * (larvae_dist_t1 - larvae_dist_t0)
+  
   plasticity <- main_envir$input_data$plasticity
   mean_thermal_tolerance_i <- main_envir$mean_thermal_tolerance[
     ft, year_index

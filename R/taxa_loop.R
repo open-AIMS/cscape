@@ -16,6 +16,16 @@
 #' @param depth_ti Input parameter
 #' @param intervention_ti Input parameter
 #' @param intervened Input parameter
+#' @param sub_area Integer. Within-site sub-area: 1 = non-deployment half,
+#'   2 = deployment half. In the RNG key.
+#'
+#'   `intervened` is NOT in the key, on purpose. Under
+#'   `split_without_intervention = "Yes"` sub_area 2 is called twice —
+#'   once with intervened=TRUE, once with FALSE — and we want them to
+#'   share the draw so the output diff is only the intervention effect.
+#'   Same reason the key omits scenario id: cross-scenario Control-Impact
+#'   runs with matching (seed, rep_index, draw) see identical draws at
+#'   matching tuples.
 #' @param proportional_intervened_area_ti Input parameter
 #' @param dhw_enhancement_table_ti Input parameter
 #' @param fogging_ti Input parameter
@@ -24,12 +34,11 @@ taxa_loop <- function(ft, external_eggs_ti, larvae_received_i, temp_growth_ti,
                       connec_t, year_index, year_i, site_index, site_names,
                       dhw_ti, cyclone_ti, cots_ti, nt_list, nt1_list, kappa_i,
                       area_i, area_i_cm, dhw_threshold, depth_ti,
-                      intervention_ti, intervened,
+                      intervention_ti, intervened, sub_area,
                       proportional_intervened_area_ti, dhw_enhancement_table_ti,
                       fogging_ti, rubble_ti, settle_prob, ext_larv_surv_sett,
                       max_juvis_m2, sensitivity, odds, bleaching_suscept,
-                      main_envir, reef_spatial, seed) {
-  set.seed(seed)
+                      main_envir, reef_spatial) {
   dhw_enhance <- main_envir$dhw_enhance
   # list of six entries containing the meshpoints (in diameter) of each coral type
   meshpoints <- main_envir$ipm_predict$ecology$meshpoints
@@ -48,7 +57,7 @@ taxa_loop <- function(ft, external_eggs_ti, larvae_received_i, temp_growth_ti,
   # In practice k_vitalrate is a site property (Functional.Group = "Available.Space"), so all six demography files hold the same value.
   # Indexing by ft costs nothing when they agree, and still works if the demography workflow ever supplies per-type values.
   cover_collection <- main_envir$ipm_predict$ipm_input[[ft]]$cover_collection
-  # Carrying capacity assumed at the survey sites 
+  # Carrying capacity assumed at the survey sites
   # Region-specific, from k_vitalrate; default to 90 if not present
   k_collection <- main_envir$ipm_predict$ipm_input[[ft]]$k_collection
   
@@ -124,7 +133,7 @@ taxa_loop <- function(ft, external_eggs_ti, larvae_received_i, temp_growth_ti,
     year_index = year_index,
     site_index = site_index,
     intervened = intervened,
-    seed = seed
+    sub_area = sub_area
   )
   # Store coral cover based on new population vector
   meshpoints_pred <- main_envir$ipm_predict$ecology$meshpoints[[ft]]

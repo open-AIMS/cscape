@@ -31,7 +31,7 @@ ipm_pred(
   year_index,
   site_index,
   intervened,
-  seed = 3381
+  sub_area = 1L
 )
 }
 \arguments{
@@ -88,7 +88,11 @@ for each functional type.}
 functional type.}
 
 \item{main_envir}{Environment. The main environment containing shared data
-structures and parameters.}
+structures and parameters. Must carry \code{main_envir$run_seed}; when absent
+(e.g. in a test fixture that bypasses \code{cscape_sim}) the heritability
+draw falls back to run_seed = 0L. That fallback is stable within a
+session but is NOT a substitute for the real derivation -- do not rely
+on it in production runs.}
 
 \item{ipm_pd_mat}{Matrix. Transition probability matrix for the population
 dynamics model.}
@@ -97,7 +101,10 @@ dynamics model.}
 
 \item{site_index}{Integer. Index of the current site in the simulation.}
 
-\item{intervened}{Logical. Whether the site is under intervention.}
+\item{intervened}{Logical. Whether to apply the intervention this call.
+Not in the RNG key — see \code{taxa_loop()}'s sub_area docs.}
+
+\item{sub_area}{Integer. 1 = non-deployment, 2 = deployment. Default 1L}
 }
 \value{
 Matrix. Updated population structure for the current site and

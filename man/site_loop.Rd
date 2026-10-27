@@ -34,7 +34,6 @@ site_loop(
   main_envir,
   reef_spatial,
   larvae_dispersed,
-  seed = 3381,
   quasi_extinction_threshold = 1
 )
 }
@@ -117,7 +116,10 @@ susceptibility for each coral type.}
 values for each coral type.}
 
 \item{main_envir}{Environment. Main environment holding global variables and
-arrays.}
+arrays. Must carry \code{main_envir$run_seed} -- the per-run seed derived in
+\code{cscape_sim()} / \code{initialise_simulation()} from \verb{(seed, rep_index, draw)}.
+Every random draw in this function and its descendants keys off it via
+\code{keyed_draw()}.}
 
 \item{reef_spatial}{\code{\link[base]{data.frame}}. Spatial information for
 each reef site.}
@@ -127,8 +129,6 @@ dispersal for each functional type.
 Each element is a matrix (n_sites x n_enhancement_classes) containing the
 number of larvae received at each destination site after applying the
 connectivity matrix.}
-
-\item{seed}{\code{\link[base]{integer}}. Random seed for reproducibility.}
 
 \item{quasi_extinction_threshold}{\code{\link[base]{numeric}}. Abundances
 are continuous (fractional individuals allowed), so a functional type is
@@ -144,7 +144,12 @@ types at the site.
 \description{
 Processes coral dynamics for a single site, handling both
 intervened and non-intervened areas, calculating larval connectivity, and
-applying disturbances.
+applying disturbances. The sub-area index (1 = non-deployment, 2 =
+deployment) is passed through to \code{taxa_loop} and on to \code{ipm_pred} so each
+sub-area's RNG draws key off \verb{(year_index, site_index, ft, sub_area)} --
+the counterfactual and intervention slices of out_array therefore share
+the same draws at matching tuples, and two scenarios run with matching
+(seed, rep_index, draw) pair up the same way (see \code{keyed_draw()}).
 }
 \details{
 Simulates coral population dynamics for a single reef site in a given year.

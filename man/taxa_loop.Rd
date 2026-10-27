@@ -26,6 +26,7 @@ taxa_loop(
   depth_ti,
   intervention_ti,
   intervened,
+  sub_area,
   proportional_intervened_area_ti,
   dhw_enhancement_table_ti,
   fogging_ti,
@@ -37,8 +38,7 @@ taxa_loop(
   odds,
   bleaching_suscept,
   main_envir,
-  reef_spatial,
-  seed
+  reef_spatial
 )
 }
 \arguments{
@@ -88,6 +88,17 @@ bleaching mortality.}
 
 \item{intervened}{Input parameter}
 
+\item{sub_area}{Integer. Within-site sub-area: 1 = non-deployment half,
+2 = deployment half. In the RNG key.
+
+\code{intervened} is NOT in the key, on purpose. Under
+\code{split_without_intervention = "Yes"} sub_area 2 is called twice —
+once with intervened=TRUE, once with FALSE — and we want them to
+share the draw so the output diff is only the intervention effect.
+Same reason the key omits scenario id: cross-scenario Control-Impact
+runs with matching (seed, rep_index, draw) see identical draws at
+matching tuples.}
+
 \item{proportional_intervened_area_ti}{Input parameter}
 
 \item{dhw_enhancement_table_ti}{Input parameter}
@@ -115,12 +126,13 @@ susceptibility for each coral type.}
 values for each coral type.}
 
 \item{main_envir}{Environment. Main environment holding global variables and
-arrays.}
+arrays. Must carry \code{main_envir$run_seed} -- the per-run seed derived in
+\code{cscape_sim()} / \code{initialise_simulation()} from \verb{(seed, rep_index, draw)}.
+Every random draw in this function and its descendants keys off it via
+\code{keyed_draw()}.}
 
 \item{reef_spatial}{\code{\link[base]{data.frame}}. Spatial information for
 each reef site.}
-
-\item{seed}{\code{\link[base]{integer}}. Random seed for reproducibility.}
 }
 \description{
 taxa_loop

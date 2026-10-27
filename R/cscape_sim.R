@@ -17,7 +17,11 @@
 #' @param yearly_callback \code{\link[base]{function}}. Optional callback after
 #' each year.
 #' @param seed \code{\link[base]{integer}}. Random seed for reproducibility
-#' (default 3381).
+#' (default 3381). Mixed with `input_data$rep_index` and `input_data$draw` once
+#' at the top of the run via `derive_run_seed()` into `main_envir$run_seed`;
+#' every RNG site downstream keys off `run_seed`, not the raw `seed`, so
+#' scenarios run with matching (seed, rep_index, draw) can be paired for
+#' Control-Impact comparison. See `keyed_draw()` in `ancillary_functions.R`.
 #' @param verbose \code{\link[base]{logical}}, whether to print messages.
 #' @param ... Additional arguments passed to \code{\link{initialise_ipm_cached}}
 #' @return Saves results to disk if \code{input_data$output = TRUE}
@@ -29,7 +33,6 @@ cscape_sim <- function(input_data, fun_path, rubble_handle = FALSE,
                        ...) {
   main_envir <- environment()
   main_envir$log_buffer <- character(0)
-  set.seed(seed)
   
   #################################
   ## Setup working environment ####
@@ -37,7 +40,7 @@ cscape_sim <- function(input_data, fun_path, rubble_handle = FALSE,
   
   # Source required functions
   
-  # Source modular functions 
+  # Source modular functions
   
   
   
@@ -51,7 +54,7 @@ cscape_sim <- function(input_data, fun_path, rubble_handle = FALSE,
   simulation_name <- input_data$simulation_name
   draw <- input_data$draw
   cyclone_rep <- input_data$cyclone_rep
-
+  
   rep_index <- input_data$rep_index
   if (is.null(rep_index) || is.na(rep_index)) rep_index <- 1L
   rep_index <- as.integer(rep_index)
@@ -65,6 +68,18 @@ cscape_sim <- function(input_data, fun_path, rubble_handle = FALSE,
   if (length(not_select_fts) == 0) {
     not_select_fts <- 0
   }
+  # Derive the per-run seed from (seed, rep_index, draw) and stash it on
+  # main_envir so every downstream RNG site (ipm_pred heritability draw,
+  # annual_loop random connectivity draw, any future resampling) can key
+  # off it without global state. The raw `seed` is intentionally no longer
+  # pushed into the global RNG stream here -- draws come from keyed_draw()
+  # under withr::with_seed, which does not affect .Random.seed outside its
+  # own scope. Please see ancillary_functions.R functio
+  main_envir$run_seed <- derive_run_seed(seed, rep_index, draw)
+  if (verbose) message("run_seed = ", main_envir$run_seed,
+                       " (seed=", seed, ", rep=", rep_index,
+                       ", draw=", ifelse(is.na(draw), "NA", draw), ")")
+  
   # Store in main_envir for modular function access
   main_envir$input_data <- input_data
   main_envir$fts <- fts
@@ -183,7 +198,7 @@ cscape_sim <- function(input_data, fun_path, rubble_handle = FALSE,
       odds = ipm_predict$disturbances$odds,
       bleaching_suscept = ipm_predict$disturbances$bleaching_suscept,
       main_envir = main_envir,
-      reef_spatial = reef_spatial, seed = seed
+      reef_spatial = reef_spatial
     )
     # Yearly callback for Julia integration
     if (!is.null(yearly_callback)) {

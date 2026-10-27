@@ -50,10 +50,12 @@
 #' @param bleaching_suscept \code{\link[base]{list}}. Bleaching susceptibility
 #' values for each coral type.
 #' @param main_envir Environment. Main environment holding global variables and
-#' arrays.
+#' arrays. Must carry `main_envir$run_seed` -- the per-run seed derived in
+#' `cscape_sim()` / `initialise_simulation()` from `(seed, rep_index, draw)`.
+#' Every random draw in this function and its descendants keys off it via
+#' `keyed_draw()`.
 #' @param reef_spatial \code{\link[base]{data.frame}}. Spatial information for
 #' each reef site.
-#' @param seed \code{\link[base]{integer}}. Random seed for reproducibility.
 #'
 #' @return \code{\link[base]{array}} with updated population data for the year
 #' across all sites and coral types.
@@ -68,15 +70,20 @@ annual_loop <- function(year_i, site_names, reef_areas, kappa, reef_temporal,
                         intervened_sites, fogging, rubble, rubble_handle,
                         settle_prob, ext_larv_surv_sett, max_juvis_m2,
                         sensitivity, odds, bleaching_suscept, main_envir,
-                        reef_spatial, seed = 3381) {
-  set.seed(seed)
+                        reef_spatial) {
   year_index <- year_i - nyears[1] + 1
   years_temporal <- as.numeric(dimnames(reef_temporal$disturbances)$year)
   year_index2 <- which(year_i == years_temporal)
   intervention_i <- intervention[intervention$year == year_i, ]
   fogging_i <- fogging[fogging$year == year_i, ]
   rubble_i <- rubble[rubble$year == year_i - 1, ]
-  # Extract the right connectivity matrix for the year
+  # Extract the right connectivity matrix for the year.
+  # Random mode: the picked index must be deterministic given run_seed and
+  # year_index, so counterfactual and intervention runs of the same scenario
+  # (and paired scenarios run with the same seed/rep/draw) see the same
+  # connectivity matrix each year. Fall back to 0L when run_seed is absent
+  # (e.g. a test fixture that bypassed cscape_sim); same fallback across
+  # calls still gives reproducibility within a session.
   if (!is.list(connec)) {
     connec_t <- connec
   } else {
@@ -84,7 +91,11 @@ annual_loop <- function(year_i, site_names, reef_areas, kappa, reef_temporal,
       connec_index <- rep(2:length(connec), 100)[year_index]
     } else {
       # random
-      connec_index <- sample(c(2:length(connec)), 1)
+      run_seed <- if (!is.null(main_envir$run_seed)) main_envir$run_seed else 0L
+      connec_index <- keyed_draw(
+        run_seed, "connec", year_index,
+        expr = sample(c(2:length(connec)), 1)
+      )
     }
     connec_t <- connec[[connec_index]]
   }
@@ -172,7 +183,7 @@ annual_loop <- function(year_i, site_names, reef_areas, kappa, reef_temporal,
                      main_envir = main_envir,
                      reef_spatial = reef_spatial,
                      larvae_dispersed = larvae_dispersed,
-                     seed = seed, simplify = "array"
+                     simplify = "array"
   )
   values_t <- aperm(values_t, c(5, 1, 2, 3, 4))
   # Flush log buffer to file once per year (batched write)

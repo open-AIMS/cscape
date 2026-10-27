@@ -24,8 +24,10 @@ export(cscape_coral_types)
 export(cscape_disturbance_types)
 export(cscape_output)
 export(cscape_sim)
+export(derive_run_seed)
 export(export_for_adria)
 export(initialise_simulation)
+export(keyed_draw)
 export(load_cscape_output)
 export(load_reef_temporal)
 export(parse_num_repeats)
@@ -45,7 +47,10 @@ importFrom(brms,
   as_draws_matrix,
   posterior_epred
 )
-importFrom(digest,digest)
+importFrom(digest,
+  digest,
+  digest2int
+)
 importFrom(dplyr,
   arrange,
   bind_rows,
@@ -88,3 +93,4 @@ importFrom(utils,
   read.csv,
   write.csv
 )
+importFrom(withr,with_seed)
