@@ -105,8 +105,9 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
   # available space (importantly as distinct from juveniles per m^2). The
   # maximum juveniles per available space in empirical data is used as parameter
   # input to the model by the `demog_input*` files, `max_juvis.` It is passed to
-  # ipm_pred here as max_juvis_m2, which is the max allowed per site's total
-  # area. In empirical data juveniles are those < 5 cm diameter. The application
+  # ipm_pred here as max_juvis_m2, the max allowed per m^2 of available space
+  # (not per m^2 of the site's total area). In empirical data juveniles are
+  # those < 5 cm diameter. The application
   # approach of the juvenile cap is as follows:
   ### 1. Calculate total abundance across heat tolerance classes for each size
   # class for coral type ft
@@ -117,11 +118,12 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
   # across those size classes to get total juveniles at the site at this time
   # point.
   ### 4. As the empirical data is reported as juveniles per m^2 available space,
-  # we need to calculate the proportion of available space in the site at this
-  # time point. We do this as carrying capacity minus cover (e.g. if K = 50 and
-  # cover = 25, then proportion available space = (50-25)/100 = 0.25). Dividing
-  # by this value scales our juvenile count to match the units of the empirical
-  # parameter.
+  # we need to calculate the available space in the site at this time point
+  # (m^2). We do this as site area times carrying capacity minus cover (e.g. if
+  # area = 100 m^2, K = 50 and cover = 25, then available space =
+  # 100 * (50-25)/100 = 25 m^2). The juvenile count from step 3 is already the
+  # number of juveniles on that available space, so it is compared with the
+  # allowed number (step 5) directly, without rescaling.
   ### 5. Then we calculate how many juveniles are allowed to come into the site
   # in this time step given the available space in the site and the max
   # juveniles parameter (max_juvis_m2). This is calculated as max_juvis_m2 *
@@ -151,12 +153,15 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
   # ignore the first 5 discrete size classes.
   juvi_count <- sum(nt_temp[which(meshpoints[[ft]] < 5) + 5])
   juvi_count <- ifelse(is.na(juvi_count), 0, juvi_count)
-  # Step 4: Scale the juvenile count to juvenile count per available space. (this will make this number bigger)
-  juvi_count <- juvi_count / ((kappa_i - cover_tot) / 100)
-  # calculate available space in the site
+  # Step 4: calculate available space in the site (m^2). juvi_count is a number
+  # of colonies (all on available space), so it is NOT divided by the available
+  # fraction: doing so applied the available-space adjustment twice (once here
+  # and once in max_juvis_cc), so the cap bound at (fraction available x cap)
+  # instead of the cap itself.
   available_space_i <- area_i * ((kappa_i - cover_tot) / 100)
   # how many juveniles are allowed to come into the site in this time step
-  # given the available space in the site
+  # given the available space in the site: juveniles per m^2 available space x
+  # m^2 available space = number allowed on the available space
   max_juvis_cc <- max_juvis_m2 * available_space_i
   new_juvis_allowed <- max_juvis_cc - juvi_count
   # Or, if coral cover is at carrying capacity, then not allowed any juveniles
