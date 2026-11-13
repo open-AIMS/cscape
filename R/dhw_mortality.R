@@ -30,6 +30,9 @@
 #' \eqn{(0.420 + 0.272 × |depth|)^{-1}}.
 #' - Final mortality is compounded over 6 time steps using the formula:
 #' \eqn{M_{bleach} = 1 - (1 - M_{init})^6}.
+#' - A micro-refuge fraction of 1% of colonies escapes bleaching, independent
+#'   of tolerance class and of DHW, so final mortality is \eqn{0.99 × M_{bleach}}
+#'   (maximum 99%).
 create_dhw <- function(tolerance_class, dhw, ft, dhw_adjustement, depth, fogging,
                        bleaching_suscept) {
   if (dhw <= 3) {
@@ -57,6 +60,10 @@ create_dhw <- function(tolerance_class, dhw, ft, dhw_adjustement, depth, fogging
     # set maximum mortality to 1
     m_bleach_init[m_bleach_init > 1] <- 1
     m_bleach <- 1 - (1 - m_bleach_init)^6
+    # Micro-refuge: a random 1% of colonies (independent of thermal
+    # tolerance AND of DHW) escape bleaching; the rest experience the
+    # full curve.
+    m_bleach <- (1 - 0.01) * m_bleach
   }
   m_bleach
 }
