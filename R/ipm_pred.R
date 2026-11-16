@@ -365,7 +365,7 @@ ipm_pred <- function(larvae_received_i, dhw_ti, cyclone_ti, cots_ti, nt,
   # COTS mortality
   nt_pred[NTP_SIZE, ] <- cots_mortality(
     nt_pred = nt_pred, ft = ft, meshpoints_pred = meshpoints_pred,
-    cots_mort_yearly_ageclass = cots_mort_yearly_ageclass, odds = odds,
+    cots_feeding_yearly = cots_feeding_yearly, odds = odds,
     cots_ti = cots_ti, meshpoints = meshpoints, nt = nt,
     polygon_area = polygon_area, cover_ft = cover_ft, main_envir, year_index,
     site_index, intervened

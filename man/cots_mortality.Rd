@@ -8,7 +8,7 @@ cots_mortality(
   nt_pred,
   ft,
   meshpoints_pred,
-  cots_mort_yearly_ageclass,
+  cots_feeding_yearly,
   odds,
   cots_ti,
   meshpoints,
@@ -18,7 +18,8 @@ cots_mortality(
   main_envir,
   year_index,
   site_index,
-  intervened
+  intervened,
+  cover_breaks = c(15, 30, 50)
 )
 }
 \arguments{
@@ -30,14 +31,14 @@ cots_mortality(
 \item{meshpoints_pred}{Numeric vector. Meshpoints representing colony
 diameters.}
 
-\item{cots_mort_yearly_ageclass}{Numeric vector. Annual coral consumption per
-COTS size/age class (cm^2 per individual per year).}
+\item{cots_feeding_yearly}{Numeric matrix. Annual planar coral consumption
+(cm^2 per individual per year); rows = site coral cover bands, columns = COTS
+size cohorts (Chandler et al. 2026, Table 2B).}
 
 \item{odds}{Numeric vector. Susceptibility values for each coral functional
 type.}
 
-\item{cots_ti}{Numeric vector. Abundance of COTS individuals by size or age
-class.}
+\item{cots_ti}{Numeric vector. Abundance of COTS individuals by size cohort.}
 
 \item{meshpoints}{List. Meshpoints for all coral functional types.}
 
@@ -46,7 +47,8 @@ class.}
 \item{polygon_area}{Numeric. Area (cm^2) of the reef polygon
 (used to normalize coral cover).}
 
-\item{cover_ft}{List. Current estimated coral cover per functional type.}
+\item{cover_ft}{List. Current estimated coral cover (\%) per functional type,
+at the start of the timestep (before COTS feeding).}
 
 \item{main_envir}{Environment. The main simulation environment where
 intermediate outputs are stored.}
@@ -57,6 +59,10 @@ intermediate outputs are stored.}
 
 \item{intervened}{Integer (0 or 1). Indicator for whether the site received
 intervention (used for indexing).}
+
+\item{cover_breaks}{Numeric vector. Upper bounds (\%) of the coral cover bands
+(right-closed: 0-15, >15-30, >30-50, >50). Must give
+\code{nrow(cots_feeding_yearly)} bands.}
 }
 \value{
 Numeric vector. Updated coral size structure after applying COTS
@@ -65,16 +71,17 @@ predation effects.
 \description{
 Applies Crown-of-Thorns Starfish (COTS) predation impact to a coral size
 structure by estimating coral cover loss based on starfish abundance, coral
-susceptibility, and size-based consumption rates.
+susceptibility, and size- and cover-dependent consumption rates.
 }
 \details{
 \itemize{
-\item Computes total coral consumption from COTS using a linear model of size vs.
-coral killed.
+\item Selects the coral cover band from total site coral cover (sum of
+\code{cover_ft}) and computes total coral consumption as the sum over COTS
+cohorts of abundance x annual feeding rate for that band.
 \item Allocates predation across functional types based on relative
 susceptibility and cover.
 \item Applies uniform proportional mortality to the coral population.
-\item Caps the maximum coral loss at 95 percent to prevent full depletion.
+\item Bounds coral loss between 0 and 95 percent to prevent full depletion.
 \item Logs changes in coral size structure to \code{main_envir$cots_consumption}.
 }
 }
