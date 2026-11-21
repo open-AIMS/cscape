@@ -21,6 +21,7 @@ Useful links:
 
 Authors:
 \itemize{
+  \item Anna Cresswell \email{a.cresswell@aims.gov.au}
   \item Vanessa Haller \email{v.haller@aims.gov.au}
   \item Juan Ortiz \email{j.ortiz@aims.gov.au}
   \item Manuel Gonzalez-Rivero \email{M.GonzalezRivero@aims.gov.au}

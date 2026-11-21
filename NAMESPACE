@@ -43,40 +43,54 @@ export(scenario_modules_active)
 export(scenario_value)
 export(setup_cooling_shading)
 export(setup_coral_addition)
-importFrom(brms,as_draws_matrix)
-importFrom(brms,posterior_epred)
-importFrom(digest,digest)
-importFrom(digest,digest2int)
-importFrom(dplyr,arrange)
-importFrom(dplyr,bind_rows)
-importFrom(dplyr,distinct)
-importFrom(dplyr,filter)
-importFrom(dplyr,group_by)
-importFrom(dplyr,left_join)
-importFrom(dplyr,mutate)
-importFrom(dplyr,row_number)
-importFrom(dplyr,select)
-importFrom(dplyr,summarise)
+importFrom(brms,
+  as_draws_matrix,
+  posterior_epred
+)
+importFrom(digest,
+  digest,
+  digest2int
+)
+importFrom(dplyr,
+  arrange,
+  bind_rows,
+  distinct,
+  filter,
+  group_by,
+  left_join,
+  mutate,
+  row_number,
+  select,
+  summarise
+)
 importFrom(ggplot2,autoplot)
 importFrom(magrittr,"%>%")
 importFrom(matrixStats,colMedians)
 importFrom(readxl,read_excel)
 importFrom(rlang,.data)
-importFrom(sf,st_as_sf)
-importFrom(sf,st_coordinates)
-importFrom(sf,st_distance)
-importFrom(sf,st_drop_geometry)
-importFrom(sf,st_write)
-importFrom(stats,dnorm)
-importFrom(stats,fitted)
-importFrom(stats,plogis)
-importFrom(stats,predict)
-importFrom(stats,rbinom)
-importFrom(stats,rnorm)
-importFrom(stats,runif)
-importFrom(tictoc,tic)
-importFrom(tictoc,toc)
+importFrom(sf,
+  st_as_sf,
+  st_coordinates,
+  st_distance,
+  st_drop_geometry,
+  st_write
+)
+importFrom(stats,
+  dnorm,
+  fitted,
+  plogis,
+  predict,
+  rbinom,
+  rnorm,
+  runif
+)
+importFrom(tictoc,
+  tic,
+  toc
+)
 importFrom(tidyr,crossing)
-importFrom(utils,read.csv)
-importFrom(utils,write.csv)
+importFrom(utils,
+  read.csv,
+  write.csv
+)
 importFrom(withr,with_seed)
