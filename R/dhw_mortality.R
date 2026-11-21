@@ -13,9 +13,9 @@
 #' @param depth \code{\link[base]{numeric}}. Depth of the site (used to adjust
 #' exposure via a depth scaling function).
 #' @param fogging Fogging or cloud brightening parameter.
-#'   NA = no intervention (baseline DHW, counterfactual).
-#'   < 1 = cloud brightening — proportional DHW multiplier.
-#'   >= 1 = fogging — absolute DHW units to subtract from effective heat stress.
+#'   `NA` = no intervention (baseline DHW, counterfactual).
+#'   `< 1` = cloud brightening — proportional DHW multiplier.
+#'   `>= 1` = fogging — absolute DHW units to subtract from effective heat stress.
 #' @param bleaching_suscept \code{\link[base]{numeric}}. Bleaching
 #' susceptibility for the functional type (higher = more vulnerable).
 #'

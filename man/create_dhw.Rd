@@ -30,8 +30,9 @@ per tolerance class (e.g., due to adaptation).}
 exposure via a depth scaling function).}
 
 \item{fogging}{Fogging or cloud brightening parameter.
-NA = no intervention (baseline DHW, counterfactual).
-< 1 = cloud brightening — proportional DHW multiplier.= 1 = fogging — absolute DHW units to subtract from effective heat stress.}
+\code{NA} = no intervention (baseline DHW, counterfactual).
+\verb{< 1} = cloud brightening — proportional DHW multiplier.
+\verb{>= 1} = fogging — absolute DHW units to subtract from effective heat stress.}
 
 \item{bleaching_suscept}{\code{\link[base]{numeric}}. Bleaching
 susceptibility for the functional type (higher = more vulnerable).}
@@ -55,6 +56,6 @@ capped at 100\% initial mortality.
 \eqn{M_{bleach} = 1 - (1 - M_{init})^6}.
 \item A micro-refuge fraction of 1\% of colonies escapes bleaching, independent
 of tolerance class and of DHW, so final mortality is \eqn{0.99 × M_{bleach}}
-(maximum 99\%).
+  (maximum 99\%).
 }
 }

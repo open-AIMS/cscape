@@ -8,57 +8,67 @@
 ## "Preprocessing" sections here in step with those scripts.
 ## =============================================================================
 
-
-#' Cyclone-Induced Coral Mortality Models
+#' COTS Coral Consumption Rates
 #'
-#' Fitted models relating coral cover loss to cyclone wind speed, used by the
-#' cyclone disturbance module. Three models cover the combinations of
-#' morphology and depth that C~scape distinguishes.
+#' GLMM-predicted feeding rate of Crown-of-Thorns Starfish (COTS), as the planar
+#' (2D) area of coral consumed per starfish per year, by COTS size cohort and
+#' total hard coral cover at the site. Used by the COTS disturbance module to
+#' translate starfish abundance plus local cover into coral area removed each
+#' annual timestep.
 #'
-#' @format A named \code{\link[base]{list}} of three fitted model objects:
+#' @format A numeric matrix with 4 rows and 4 columns:
 #' \describe{
-#'   \item{`BranchingShallow`}{`lm`. Branching corals at 3 m.
-#'     `logistic(mortality) ~ windspeed`, fitted to the 3 m branching rows of
-#'     [disturbance]. Response is on the logistic scale, so back-transform
-#'     before use.}
-#'   \item{`BranchingDeep`}{`lm`. Branching corals at 8 m. Same formula, fitted
-#'     to the 8 m branching rows.}
-#'   \item{`BranchingMassive`}{`glm` (gaussian). Massive corals, both depths
-#'     pooled. `mortality ~ windspeed`, fitted on the untransformed proportion
-#'     scale -- **not** logistic, unlike the two branching models.}
+#'   \item{rows}{Total hard coral cover band at the site, as a percentage.
+#'     `"0-15"`, `"15-30"`, `"30-50"`, `"50+"`. Rows are indexed via
+#'     [base::findInterval()] against `cover_breaks = c(15, 30, 50)` with
+#'     `left.open = TRUE`, so a value exactly on a break falls into the LOWER
+#'     band. If you change `cover_breaks` in [cots_mortality()], the row
+#'     labels no longer reflect the actual bands.}
+#'   \item{columns}{COTS size cohort, matched to the GBR COTS Control Program
+#'     size classes. `"lt15cm"` (mid-point 12.5 cm, set to 0 since Chandler et
+#'     al. give no rate below 15 cm), `"15-25cm"` (mid 20 cm), `"25-40cm"`
+#'     (mid 32.5 cm), `"gt40cm"` (mid 50 cm).}
 #' }
 #'
 #' @section Units:
-#' `windspeed` is in m/s and spans 27-33 in the source data; predictions
-#' outside that range are extrapolation. `mortality` is a proportion of cover
-#' lost, in \[0, 1\].
+#' Entries are in cm^2 of coral consumed per COTS individual per year. Values
+#' range from 0 (smallest cohort, all bands) to \~81,000 cm^2/yr (largest
+#' cohort at >50% cover). Column `"lt15cm"` is identically zero.
 #'
 #' @section Preprocessing:
-#' `data-raw/cyclone_mortality.R`. Cover change is converted to mortality with
-#' `mortality = -cover / 100`, so a recorded cover *loss* becomes a positive
-#' mortality. For the two branching subsets any negative value (i.e. a cover
-#' *gain*) is then clamped to zero; the massive subset is **not** clamped, so
-#' its mortality can be negative where cover increased.
+#' `data-raw/cots_feeding_yearly.R`. The source daily rates from Chandler et
+#' al. (2026) Table 2B (cm^2/day) are multiplied by 365 to match the C~scape
+#' annual timestep. No further transformation is applied -- values are used
+#' directly in [cots_mortality()] as
+#' `sum(cots_ti * cots_feeding_yearly[cover_band, ])`.
 #'
-#' @section Depth split:
-#' The 3 m and 8 m fits are separate because the shallow response is steeper
-#' (slope 0.60 vs 0.40 on the logistic scale). `site_loop()` picks between them
-#' on the site's `depth_med`.
+#' @section Previous model:
+#' Replaces the Keesing & Lucas (1992) linear fit (`coralkilled ~ size`,
+#' previously stored as [cots_mort_yearly_ageclass]). That fit crossed zero at
+#' \~17.9 cm, so the 15 cm cohort got negative consumption (-11,430 cm^2/yr),
+#' meaning COTS could increase coral cover -- biologically nonsensical and the
+#' bug this dataset was introduced to fix.
 #'
-#' @source Fabricius et al. (2008), via [disturbance]. See that dataset's
-#'   help page for the citation.
+#' @source Chandler et al. (2026), Table 2B. See the paper for the GLMM
+#'   specification and confidence intervals around the point estimates stored
+#'   here.
 #'
-#' @seealso [disturbance] for the raw observations these were fitted to.
+#' @seealso [cots_mortality] for how this matrix is applied each timestep.
+#'   [cots_mort_yearly_ageclass] for the deprecated per-age-class vector it
+#'   replaces.
 #'
 #' @examples
-#' names(cyclone_mort_models)
-#' coef(cyclone_mort_models$BranchingShallow)
+#' dimnames(cots_feeding_yearly)
 #'
-#' # Predicted mortality for a 30 m/s cyclone on shallow branching coral
-#' # (remember to back-transform off the logistic scale)
-#' predict(cyclone_mort_models$BranchingShallow,
-#'         newdata = data.frame(windspeed = 30))
-"cyclone_mort_models"
+#' # Annual consumption at a reef with 40% cover, by cohort
+#' cots_feeding_yearly["30-50", ]
+#'
+#' # Total consumption if one starfish from each cohort were present
+#' sum(cots_feeding_yearly["30-50", ])
+#'
+#' # Compare the smallest and largest cohorts at >50% cover
+#' cots_feeding_yearly["50+", c("lt15cm", "gt40cm")]
+"cots_feeding_yearly"
 
 
 #' Crown-of-Thorns Starfish Consumption by Size Class
@@ -124,7 +134,7 @@
 #'   coral reefs caused by a severe tropical cyclone. *Limnology and
 #'   Oceanography*, 53(2), 690-704.
 #'
-#' @seealso [cyclone_mort_models] for the models fitted to these data.
+#' @seealso \code{\link{cyclone_mort_models}} for the models fitted to these data..
 #'
 #' @examples
 #' str(disturbance)

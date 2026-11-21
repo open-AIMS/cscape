@@ -1,0 +1,21 @@
+url: https://open-aims.github.io/c-scape/
+template:
+  bootstrap: 5
+
+reference:
+  - title: Running simulations
+    contents: [run_cscape, run_cscape_batch, cscape_sim]
+  - title: Visualisation
+    contents: [autoplot.cscape_output, cscape_output, plot_reef, plot_scenario_reef]
+  - title: Building example projects
+    contents: [create_example_project, create_simulated_reef_data,
+               create_spatial_data, create_connectivity_matrix,
+               create_temporal_file, build_dummy_demography]
+  - title: Scenario table
+    contents: [check_scenario_columns, scenario_value, scenario_modules_active,
+               parse_num_repeats]
+  - title: Data
+    contents: [disturbance, cyclone_mort_models, cots_feeding_yearly]    
+  - title: Deprecated                                                    
+    desc: Objects kept for backward compatibility; prefer the current replacements.
+    contents: [cots_mort_yearly_ageclass]

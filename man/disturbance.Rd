@@ -44,6 +44,6 @@ table(disturbance$morphology, disturbance$depth)
 range(disturbance$cover)
 }
 \seealso{
-\link{cyclone_mort_models} for the models fitted to these data.
+\code{\link{cyclone_mort_models}} for the models fitted to these data..
 }
 \keyword{datasets}
