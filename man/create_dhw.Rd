@@ -56,6 +56,6 @@ capped at 100\% initial mortality.
 \eqn{M_{bleach} = 1 - (1 - M_{init})^6}.
 \item A micro-refuge fraction of 1\% of colonies escapes bleaching, independent
 of tolerance class and of DHW, so final mortality is \eqn{0.99 × M_{bleach}}
-  (maximum 99\%).
+(maximum 99\%).
 }
 }
