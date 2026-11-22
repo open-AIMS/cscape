@@ -6,7 +6,7 @@
 \usage{
 cscape_sim(
   input_data,
-  fun_path,
+  fun_path = NULL,
   rubble_handle = FALSE,
   export_adria = FALSE,
   yearly_callback = NULL,

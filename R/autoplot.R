@@ -878,15 +878,14 @@ plot_deployment_vs_non <- function(runs, align, site_index, log_y) {
               "skipping.", call. = FALSE)
       next
     }
-    dep_cov <- series_for(int$out_array, y_int, s, seq_len(m_int$n_intervs),
-                          seq_len(m_int$n_fts),
+    dep_cov <- series_for(int$out_array, y_int, s, 2L, seq_len(m_int$n_fts),
                           seq_len(m_int$n_enhance), METRIC_COVER)
     cf_cov  <- series_for(cf$out_array, y_cf, s_cf, seq_len(m_cf$n_intervs),
                           seq_len(m_cf$n_fts), seq_len(m_cf$n_enhance),
                           METRIC_COVER)
     for (pair in list(c("Counterfactual", "cf"),
                       c("Non-deployment (mean)", "nd"),
-                      c("Deployment site (whole)", "dep"))) {
+                      c("Deployment area", "dep"))) {
       v <- switch(pair[2], cf = cf_cov, nd = nondep_mean, dep = dep_cov)
       out[[length(out) + 1L]] <- data.frame(
         year = align$years, value = as.numeric(v), site = sn, series = pair[1],
@@ -896,11 +895,11 @@ plot_deployment_vs_non <- function(runs, align, site_index, log_y) {
   df <- do.call(rbind, out)
   df$series <- factor(df$series, levels = c("Counterfactual",
                                             "Non-deployment (mean)",
-                                            "Deployment site (whole)"))
+                                            "Deployment area"))
   df$site <- factor(df$site, levels = m_int$site_names[dep_idx])
   
   clrs <- c("Counterfactual" = "#D6604D", "Non-deployment (mean)" = "#2166AC",
-            "Deployment site (whole)" = "black")
+            "Deployment area" = "black")
   
   p <- ggplot2::ggplot(
     df,

@@ -27,7 +27,7 @@
 #' @return Saves results to disk if \code{input_data$output = TRUE}
 #' @importFrom tictoc tic toc
 #' @export
-cscape_sim <- function(input_data, fun_path, rubble_handle = FALSE,
+cscape_sim <- function(input_data, fun_path = NULL, rubble_handle = FALSE,
                        export_adria = FALSE,
                        yearly_callback = NULL, seed = 3381, verbose = TRUE,
                        ...) {

@@ -40,7 +40,7 @@ initialise_simulation <- function(input_data, rubble_handle = FALSE) {
   out_array <- arrays$out_array
   lpool <- arrays$lpool
   heat_tolerance_classes <- arrays$heat_tolerance_classes
-  populations <- suppress_warnings(initialise_populations(
+  populations <- suppressWarnings(initialise_populations(
     out_array = out_array,
     input_data = input_data, site_names = site_names, fts = fts, kappa = kappa,
     reef_areas = reef_areas, reef_spatial = reef_spatial,
@@ -99,8 +99,6 @@ initialise_simulation <- function(input_data, rubble_handle = FALSE) {
   # otherwise ipm_pred() falls back to run_seed = 0L.
   seed <- if (is.null(input_data$seed)) 3381L else as.integer(input_data$seed)
   main_envir$run_seed <- derive_run_seed(seed, rep_index, input_data$draw)
-  
-  main_envir$fun_path <- fun_path
   
   message(
     "Simulation initialised for years", input_data$year_start, "-",
