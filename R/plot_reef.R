@@ -254,7 +254,7 @@ plot_reef <- function(spatial,
   )
   
   p +
-    ggplot2::coord_equal() +
+    ggplot2::coord_equal(clip = "off") +
     ggplot2::labs(title = "Reef sites", subtitle = subtitle,
                   x = "Longitude", y = "Latitude") +
     ggplot2::theme_minimal(base_size = 11)

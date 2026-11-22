@@ -52,7 +52,9 @@ research and scenario testing for reef resilience and restoration under climate 
 
 - *Heat stress* — DHW-driven bleaching mortality, resolved by thermal tolerance classes and site depth
 - *Cyclones* — cyclone category- and depth-dependent mortality by coral functional type
-- *COTS* — predation as a function of coral cover, size structure and coral type
+- *COTS* — predation as a function of coral cover (binned 0-15 / 15-30 / 30-50 / 50+%),
+  COTS size cohort and coral type. Cohort × cover feeding rates follow
+  Chandler et al. (2026, Table 2B).
 
 
 **Connectivity** 
@@ -74,7 +76,8 @@ research and scenario testing for reef resilience and restoration under climate 
 - Targeted coral deployments with specified life stage (i.e. eggs, larvae, or specified size distribution) and thermal enhancement
 - Fogging and cloud-brightening interventions for heat stress reduction (proportional reduction of bleaching mortality)
 - Site-specific intervention with user defined number of sites and deployment area
-- Intervened and non-intervened portions of each site tracked separately
+- Deployment and non-deployment portions of each site tracked separately (the "site within
+  site" split — see [Output structure](#output-structure))
 
 
 **Execution**
@@ -178,9 +181,17 @@ autoplot(obj, by_site = TRUE)          # one line per site
 # Or work with the raw array directly
 out <- readRDS(file.path(fpath, "model_outputs",
                          "Array_scenario_1010001_rep_1_draw_NA.rds"))
-dim(out)   # [year, site, intervened, ft, thermal class, value]
+dim(out)   # [year, site, intervened, ft, enhancement, value]
+#                        ^^^^^^^^^^^
+#   NOT a per-site intervention flag — a within-site split (see Output structure)
 
-# The dimension 'intervened' is only relevant if an intervention has been simulated, if not you should select "no" from this dimension, to avoid averaging errors across the deployment and non-deployment areas of sites.
+# The dimension named 'intervened' is actually a within-site split:
+#   "no"  = non-deployment sub-area (where no corals were planted)
+#   "yes" = deployment sub-area     (where corals were planted)
+# Every site is split into BOTH sub-areas — it is not a flag that some sites received
+# intervention and others didn't. For a counterfactual, "yes" is zero everywhere.
+# For whole-site values, combine the two sub-areas yourself: cover is area-weighted,
+# abundances are summed. See "Working with the raw array" below.
 
 ## 5. Run several disturbance replicates -------------------------------------
 # The num_repeats column of ScenarioID.xlsx says which stochastic replicate(s)
@@ -385,7 +396,7 @@ Site order and coral group order must match the spatial and demography files exa
 | `DHW` | Degree Heating Weeks for the *reef*, that year and replicate | numeric |
 | `DHW_site` | Degree Heating Weeks at the *site* | numeric |
 | `cyclone` | Cyclone category (1–5) at that site | integer |
-| `COTS_bin1`–`COTS_bin4` | COTS density by size class at that site | numeric |
+| `COTS_bin1`–`COTS_bin4` | COTS density by size cohort at that site. Positional — slot 1 maps to the <15 cm cohort, slot 4 to >40 cm, matching the columns of `cots_feeding_yearly`. | numeric |
 
 **Growth multipliers** (`$temp_growth`) typically range ≈ 0.6–1.4: `< 1` reduced growth
 (heat stress), `≈ 1` baseline, `> 1` enhanced. They are applied only when `temp_growth` is
@@ -449,6 +460,18 @@ A demography file must contain genuine `brmsfit` objects, not placeholders:
 regressions, and the model's `newdata` supplies `ln_colonyarea_t`, `ubed90_median`,
 `depth_cont` and `Cluster`. The regressions must be able to predict from those, and the
 `Cluster` levels must include the `Region` named in `ScenarioID.xlsx`.
+
+### Built-in datasets
+
+C~scape ships three datasets used internally — you don't need to supply them:
+
+| Dataset | Purpose |
+|---------|---------|
+| `cyclone_mort_models` | Cyclone wind-speed → coral mortality fits (Fabricius et al. 2008) |
+| `cots_feeding_yearly` | COTS cover-band × cohort annual coral consumption rates (Chandler et al. 2026) |
+| `cots_mort_yearly_ageclass` | **Deprecated** — legacy per-age-class COTS rates (Keesing & Lucas 1992) |
+
+Browse with `?cots_feeding_yearly` etc.
 
 ---
 
@@ -860,7 +883,7 @@ out_array[year, site, intervened, ft, enhancement, value]
 |---|-----------|--------|-------|
 | 1 | `year` | `Year_Start - 1` … `Year_End` | **Index 1 is the initial state**, not a simulated year |
 | 2 | `reef_siteid` | one per site | e.g. `Moore_16071_Crest_2` |
-| 3 | `intervened` | `"no"`, `"yes"` | the non-intervened and intervened sub-areas of each site |
+| 3 | `intervened` | `"no"`, `"yes"` | the non-deployment (`"no"`) and deployment (`"yes"`) sub-areas of each site — see the "site within site" note below |
 | 4 | `ft` | 6 | `acro_table`, `acro_corym`, `corym_non_acro`, `small_massive`, `large_massive`, `brooder` |
 | 5 | `enhancement` | e.g. 14 | thermal tolerance classes, set by `HeatToleranceGroups` |
 | 6 | `value` | 107 | see below |
@@ -869,8 +892,41 @@ out_array[year, site, intervened, ft, enhancement, value]
 carrying-capacity targets *before* the year loop runs; the first simulated year is slot 2.
 When plotting, either drop index 1 or label it "initial conditions".
 
-**Each site is split in two** along the `intervened` dimension. For whole-site totals, sum
-(or average, depending on the metric) across `"no"` and `"yes"`.
+**"Site within site" — the `intervened` dimension explained.** This dimension causes the
+most confusion for new users, and it is critical.
+
+Every reef site in the model is split into TWO sub-areas, tracked independently through
+the entire simulation:
+
+- **`"no"` — non-deployment sub-area.** The portion of the site that did NOT receive
+  deployed corals. For a counterfactual run (no intervention anywhere), this slice holds
+  the entire site's population.
+- **`"yes"` — deployment sub-area.** The portion where deployed corals were placed. Zero
+  everywhere for a counterfactual, zero for non-deployment sites in an intervention run,
+  and non-zero only at deployment sites during and after `InterventionYears_start`.
+
+So a site is NOT either "deployed" or "not deployed" as a binary — it's always BOTH, with
+one sub-area the portion seeded with corals and the other the rest. The size of the
+deployment sub-area is set by the scenario's `Deployment area` column (m²), and the
+non-deployment sub-area is `site_area - Deployment area`.
+
+For whole-site totals:
+
+- **Cover (slot 1):** area-weighted average across `"no"` and `"yes"`. A naive sum
+  double-counts; a naive mean ignores the area difference and over-weights the deployment
+  sub-area.
+- **Abundance counts (slots 2-106):** simple sum — colonies in the deployment area plus
+  colonies in the rest.
+- **Lambda (slot 107):** not additive; take the non-deployment sub-area as representative.
+
+For a worked example of combining the two sub-areas correctly, see
+[Working with the raw array](#working-with-the-raw-array).
+
+> **Why the dim is named `intervened`.** For historical reasons the dimension and its
+> values (`"no"` / `"yes"`) kept their original names in the code. The split itself is
+> always deployment vs non-deployment sub-areas — that's what it represents, regardless of
+> what the dim is named. You will see the code and function arguments use `intervened`;
+> the docs use "deployment / non-deployment" as the user-facing terminology.
 
 **The 107 `value` slots:**
 
@@ -954,7 +1010,7 @@ autoplot(obj, split_intervention = TRUE, by_site = TRUE)
 
 <img src="man/figures/intervention_split.png" width="750" alt="Deployment and non-deployment sub-areas">
 
-<sub>Arguments: [3. Intervention vs non-intervention](#3-intervention-vs-non-intervention-one-scenario)</sub>
+<sub>Arguments: [3. Deployment vs non-deployment](#3-deployment-vs-non-deployment-one-scenario)</sub>
 
 **Intervention minus counterfactual.** The counterfactual is auto-loaded from the
 scenario's `counterfactual` column.
@@ -1072,10 +1128,12 @@ reps <- list("rep 3" = load_cscape_output(11041201, rep_index = 3, fpath = fpath
 autoplot(a, compare = reps)
 ```
 
-#### 3. Intervention vs non-intervention, one scenario
+#### 3. Deployment vs non-deployment, one scenario
 
-Splits each series into the deployment and non-deployment sub-areas of every site. Only
-meaningful for a scenario that has an intervention.
+Splits each series into the deployment (`"yes"`) and non-deployment (`"no"`) sub-areas of
+every site — the "site within site" split. Only meaningful for a scenario that has a
+deployment. The argument is called `split_intervention` for historical reasons; the split
+itself is deployment vs non-deployment.
 
 ```r
 autoplot(obj, split_intervention = TRUE)                  # reef mean
@@ -1132,7 +1190,7 @@ is used.
 | `by_ft` | `FALSE` | Break down by coral functional type |
 | `by_site` | `FALSE` | One series per site, else mean across the reef |
 | `compare` | `NULL` | A `cscape_output`, a named list of them, `"counterfactual"`, or `FALSE` |
-| `split_intervention` | `FALSE` | Split into deployment / non-deployment sub-areas |
+| `split_intervention` | `FALSE` | Split into deployment / non-deployment sub-areas of each site (the "site within site" split) |
 | `site_index` | `NULL` (all) | Integer vector of sites to include |
 | `ft` | `NULL` (all) | Restrict to a single functional type |
 | `year` | last year | Only for `size_structure` |
@@ -1191,24 +1249,72 @@ than a silently wrong map.
 
 ### Working with the raw array
 
-If `autoplot()` doesn't cover the shape you need, work with the array directly.
+If `autoplot()` doesn't cover the shape you need, work with the array directly. The
+critical thing is to combine the `intervened` dimension (the deployment /
+non-deployment sub-areas) correctly: **cover is area-weighted, abundances are summed.**
 
 ```r
 out_array <- readRDS(file.path(fpath, "model_outputs",
                                "Array_scenario_11041201_rep_1_draw_NA.rds"))
 
-# 1. Coral cover (value index 1), non-intervened portion only
+# ----------------------------------------------------------------------
+# Counterfactual run — nothing was deployed anywhere, so the "yes" slice
+# is zero and the "no" slice holds the whole site.
+# ----------------------------------------------------------------------
+
+# 1. Coral cover (value index 1), counterfactual run
 cover_df <- as.data.frame.table(out_array[, , "no", , , 1])
 cover_df$year <- as.numeric(as.character(cover_df$year))
 cover_df$scn  <- as.factor(11041201)
 
-# 2. Continuous size-class abundances (value indices 7:106)
+# 2. Continuous size-class abundances (value indices 7:106), counterfactual
 size_df <- as.data.frame.table(out_array[, , "no", , , 7:106])
 names(size_df)[names(size_df) == "Freq"] <- "abundance"
 
 # Total cover through time (drop the initial-conditions slot)
-total_cover <- apply(out_array[-1, , , , , 1], 1, sum, na.rm = TRUE)
+total_cover <- apply(out_array[-1, , "no", , , 1], 1, sum, na.rm = TRUE)
 plot(total_cover, type = "l", xlab = "Year", ylab = "Total coral cover")
+
+# ----------------------------------------------------------------------
+# Intervention run — combine the two sub-areas correctly.
+#
+# Cover is a proportion, so you need an AREA-WEIGHTED AVERAGE.
+# Abundances are counts, so you need a SUM.
+# Naive mean() across the intervened dim is wrong for both.
+# ----------------------------------------------------------------------
+
+# Deployment area from ScenarioID.xlsx; site areas from the spatial file
+dep_area  <- 50000                         # m^2
+dep_sites <- c("Briggs_BR_SS_1", "Briggs_BR_S_1")
+spatial   <- readRDS(file.path(fpath, "data", "reef_sites.rds"))
+site_ids  <- dimnames(out_array)$reef_siteid
+full_area <- spatial$area[match(site_ids, as.character(spatial$reef_siteid))]
+
+# Per-site sub-area weights (m^2)
+yes_w <- ifelse(site_ids %in% dep_sites, dep_area, 0)
+no_w  <- pmax(full_area - yes_w, 0)
+tot_w <- no_w + yes_w
+tot_w[tot_w == 0] <- 1                     # guard against zero-area sites
+
+# Area-weighted cover (slot 1) — combine both sub-areas
+cover_no  <- out_array[, , "no",  , , 1]
+cover_yes <- out_array[, , "yes", , , 1]
+cover_tot <- sweep(cover_no,  2, no_w  / tot_w, "*") +
+             sweep(cover_yes, 2, yes_w / tot_w, "*")
+
+# Summed size-class abundance (slots 7:106) — combine both sub-areas
+abund_tot <- out_array[, , "no", , , 7:106] + out_array[, , "yes", , , 7:106]
+
+# Total whole-site cover through time
+total_cover <- apply(cover_tot[-1, , , ], 1, sum, na.rm = TRUE)
+plot(total_cover, type = "l", xlab = "Year", ylab = "Total coral cover")
+
+# ----------------------------------------------------------------------
+# Common mistakes to avoid
+# ----------------------------------------------------------------------
+#   apply(out_array, c(1, 2, 4, 5, 6), mean)    # WRONG for cover: ignores area
+#   apply(out_array, c(1, 2, 4, 5, 6), sum)     # WRONG for cover: double-counts
+#   out_array[, , 1, , , ]                      # OK, same as [, , "no", , , ]
 ```
 
 ### Across replicates
@@ -1222,7 +1328,9 @@ files <- list.files(file.path(fpath, "model_outputs"),
 
 reps <- vapply(files, function(f) {
   out <- readRDS(f)
-  apply(out[-1, , , , , 1], 1, sum, na.rm = TRUE)   # total cover per year
+  # Counterfactual replicates — "no" slice has the whole site.
+  # For an intervention run, combine "no" + "yes" as shown above.
+  apply(out[-1, , "no", , , 1], 1, sum, na.rm = TRUE)   # total cover per year
 }, numeric(length(2008:2100)))
 
 matplot(reps, type = "l", lty = 1, col = grey(0.7),
@@ -1291,6 +1399,8 @@ disturbance arrays, and used again by `save_outputs()` to build the `_rep_N` fil
 | `num_repeats asked for replicate N but <file> only has M replicate(s)` | The spec names a replicate beyond dimension 3 of the disturbance file |
 | `rep_index must be a single replicate index` | `run_cscape()` runs one simulation; use `run_cscape_batch()` for several replicates |
 | `input_data$rep_index is not set` | Saving outside `run_cscape()` — set `rep_index` on the input list first |
+| `object 'cots_feeding_yearly' not found` | Package data not loaded. Run `pkgload::load_all()` (or `library(cscape)` from an installed version) so lazy-loaded datasets are on the search path. |
+| Whole-site cover values look off (too high or too low) | You're averaging naively across the `intervened` dimension. Cover must be area-weighted; abundances must be summed. See the manual combine example in [Working with the raw array](#working-with-the-raw-array). |
 | Subscript out of bounds when loading connectivity | Site names in the connectivity dimnames don't match `reef_siteid` in the spatial file |
 | Coral cover collapses or explodes immediately | Check the connectivity orientation (rows = destination) and that `init_cover` is a *proportion of K*, not raw cover |
 | `all connections are in use` | `options(connections = 200); closeAllConnections()` before a parallel run |
