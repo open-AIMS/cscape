@@ -1452,7 +1452,7 @@ Please raise an issue on GitHub if you find a bug or would like to contribute an
 
 **Licence**
 
-GPL-3. See [`LICENSE`](LICENSE).
+GPL-3. See [`LICENSE.md`](LICENSE.md).
 
 **Acknowledgement**
 
