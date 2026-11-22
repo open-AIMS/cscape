@@ -167,7 +167,10 @@ inputs <- run_cscape(1010001, fpath, dry_run = TRUE)
 str(inputs, max.level = 1)
 
 ## 3. Run it -----------------------------------------------------------------
-run_cscape(1010001, fpath) #1010001 is your ScenarioID number which you can also see in
+run_cscape(1010001, fpath, rep_index = 1)  # one rep of scenario 1010001
+# For scenarios whose num_repeats cell names several replicates (e.g. "1:20"),
+# run_cscape() errors and you want run_cscape_batch() — see Step 5 below and
+# the "Disturbance replicates (num_repeats)" section further down.
 #  ScenarioID.xlsx
 
 ## 4. Look at the results ----------------------------------------------------
@@ -747,6 +750,22 @@ Replicates are independent, so they parallelise well — see
 ---
 
 ## Running simulations
+
+
+### Which function do I need?
+
+| What you want to run | Function to use |
+|----------------------|-----------------|
+| **One** scenario, **one** replicate | `run_cscape(id, fpath, rep_index = N)` |
+| **One** scenario, **many** replicates | `run_cscape_batch(id, fpath)` |
+| **Several** scenarios (any replicate count) | `run_cscape_batch(c(id1, id2, ...), fpath)` |
+
+### Common errors
+
+| Error | Fix |
+|-------|-----|
+| `Scenario X has num_repeats = '1:20' (20 replicates). run_cscape() runs one simulation` | Pass `rep_index = 1` for one rep, or use `run_cscape_batch(id, fpath)` for all |
+| `scenario_id must be a single non-NA value` | Vector of IDs → use `run_cscape_batch(c(id1, id2), fpath)` |
 
 ### One scenario
 
