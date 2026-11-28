@@ -12,7 +12,8 @@ The goal of *C~scape* is to mechanistically integrate core processes that govern
 research and scenario testing for reef resilience and restoration under climate change.
 
 
-<img width="800" height="1000" alt="2099ANI_ACRS1" src="https://github.com/user-attachments/assets/c76199d4-d485-4c9c-a3f7-62349ff68cda" />
+<img width="800" height="1000" alt="animation_acrs1" src="https://github.com/user-attachments/assets/99598e94-b8da-490d-8eb5-5375c36f57c8" />
+
 
 Animation showing (top) a cluster of five reefs divided into sites. Each site is simulated separately. The colour scale on the map shows total coral cover (%) in each year. The bottom graph shows the same information, with an individual grey line for each site, and the thick blue line showing the average. 
 
