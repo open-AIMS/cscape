@@ -1,4 +1,3 @@
-<img width="800" height="1000" alt="2099ANI_ACRS1" src="https://github.com/user-attachments/assets/c76199d4-d485-4c9c-a3f7-62349ff68cda" />
 # C~scape
 
 <!-- badges: start -->
@@ -11,6 +10,11 @@ The goal of *C~scape* is to mechanistically integrate core processes that govern
 
 *C~scape* is developed at the **Australian Institute of Marine Science (AIMS)** to support
 research and scenario testing for reef resilience and restoration under climate change.
+
+
+<img width="800" height="1000" alt="2099ANI_ACRS1" src="https://github.com/user-attachments/assets/c76199d4-d485-4c9c-a3f7-62349ff68cda" />
+
+Animation showing (top) a cluster of five reefs divided into sites. Each site is simulated separately. The colour scale on the map shows total coral cover (%) in each year. The bottom graph shows the same information, with an individual grey line for each site, and the thick blue line showing the average. 
 
 ---
 
