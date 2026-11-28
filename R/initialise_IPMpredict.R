@@ -85,13 +85,15 @@ initialise_ipm_predict <- function(rootdir_data, input_data, fts, reef_spatial,
               if (is.null(ke)) " Using deafult as k_vitalrate absent" else "")
     }
     # Get covariate values from reef_spatial.
-    # reef_spatial is an sf object; dplyr::select() dispatches to sf's method,
-    # which keeps the geometry column attached. Two sites with identical
-    # (ub_med, depth_med) still differ in geometry, so distinct() below silently
-    # deduplicates nothing until geometry is dropped. st_drop_geometry() first.
-    reef_covars <- reef_spatial |>
-      sf::st_drop_geometry() |>
-      select(ubed90_median = ub_med, depth_cont = depth_med)
+    # reef_spatial is an sf object, but only two plain columns are needed.
+    # Building a plain data.frame from them never carries the geometry column
+    # (which would stop distinct() below from deduplicating sites), and needs
+    # no sf functions, so this works where sf cannot be loaded (e.g. HPC
+    # compute nodes lacking the libudunits2 system library).
+    reef_covars <- data.frame(
+      ubed90_median = reef_spatial$ub_med,
+      depth_cont    = reef_spatial$depth_med
+    )
     # Combine with meshpoints (all combinations).
     # distinct() must come BEFORE the ID column is added (IDs are unique per row
     # by construction, so distinct() after them would never remove anything).

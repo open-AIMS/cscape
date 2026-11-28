@@ -14,6 +14,15 @@ load_reef_spatial <- function(input_data) {
   )
   message("Loading reef_spatial: ", reef_spatial_file_name)
   reef_spatial <- readRDS(reef_spatial_file_name)
+  # Area columns (area, sf_area, area3D_roelf) are stored as `units` objects
+  # (m^2). Strip them to plain numeric so subsetting never dispatches to the
+  # units package, which may be missing or only half-loaded (e.g. HPC compute
+  # nodes lacking libudunits2, where `[.units` fails on "restore_units").
+  for (nm in names(reef_spatial)) {
+    if (inherits(reef_spatial[[nm]], "units")) {
+      reef_spatial[[nm]] <- as.numeric(unclass(reef_spatial[[nm]]))
+    }
+  }
   if (isTRUE(sites)) {
     reef_spatial <- subset(reef_spatial, k > 0)
     nsites <- length(unique(reef_spatial$reef_siteid))
