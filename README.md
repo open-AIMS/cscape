@@ -6,7 +6,7 @@
 
 **A spatially-explicit coral metacommunity modelling framework.**
 
-*C~scape* simulates size-structured coral communities across a mosaic of 'sites' across reef(s). Coral population dynamics are governed by Integral Projection Models (IPMs) fitted to vital rate data (i.e. growth, survival and fecundity). Community dynamics are driven by competition for space through consideration of coral cover and available substrate. Meta-populations and -communities are formed by connectivity matrices which describe the probability of a coral larvae dispersing from one site to all other sites. Disturbance-induced mortality agents are heat stress, cyclones and Crown-of-Thorns Starfish (COTS), each which have mortality functions associated. Heat stress mortality is associated with the selection of thermal tolerance such that adaptation can be simulated. The modelling framework is designed to capture core stages and processes in the coral life cycle which allows restoration actions and interventions (e.g., coral deployment, enhanced coral deployment, fogging, cloud brightening) to be simulated.
+The goal of *C~scape* is to mechanistically integrate core processes that govern coral community dynamics across space and time. *C~scape* simulates size-structured coral communities across a mosaic of 'sites' across reef(s). Coral population dynamics are governed by Integral Projection Models (IPMs) fitted to empirical vital rate data (i.e. growth, survival and fecundity) and competition for space through consideration of coral cover and available substrate. Metapopulations are formed by connectivity matrices which describe the probability of a coral larvae dispersing from one site to all other sites. Disturbance-induced mortality agents are heat stress, cyclones and Crown-of-Thorns Starfish (COTS), each which have mortality functions associated. Heat stress mortality is associated with the selection of thermal tolerance, such that adaptation is simulated. The modelling framework is designed to capture the core stages and processes in the coral life cycle which allows restoration actions and interventions (e.g., coral deployment, enhanced coral deployment, fogging, cloud brightening) to be simulated.
 
 *C~scape* is developed at the **Australian Institute of Marine Science (AIMS)** to support
 research and scenario testing for reef resilience and restoration under climate change.
@@ -37,21 +37,21 @@ research and scenario testing for reef resilience and restoration under climate 
 **Coral Population Modelling with IPMs**
 
 - Integrates growth, survival, and fecundity across discrete (eggs, larvae, settlers) and continuous states (size in 100 classes)
-- Bayesian modelling for demographic processes based on field data (e.g., from EcoRRAP) allow the propogation of uncertainty in coral vital rates
+- Bayesian statistical modelling for demographic processes based on field data tracking annual measurements on coral colonies allow the propogation of uncertainty in coral vital rates
 - Juvenile settler caps based on available habitat area and species-specific constraints
 
 
 **Spatiotemporal Simulation Engine**
 
-- Annual population updates across numerous sites and coral functional types
-- Handles site-specific demographics, environmental factors, and intervention effects
+- Annual populations of each coral types are updated across numerous sites 
+- Handles site-specific demographics, variation in exposure to acute disturbance, and intervention effects
 - Outputs full population size structure, coral cover metrics, and thermal tolerance of populations
 
 
 **Disturbance modules**
 
-- *Heat stress* — DHW-driven bleaching mortality, resolved by thermal tolerance classes and site depth
-- *Cyclones* — cyclone category- and depth-dependent mortality by coral functional type
+- *Heat stress* — Degree Heating Week (DHW)-driven bleaching mortality, resolved by thermal tolerance classes and site depth
+- *Cyclones* — cyclone category (1-5) - and depth-dependent mortality by coral type
 - *COTS* — predation as a function of coral cover (binned 0-15 / 15-30 / 30-50 / 50+%),
   COTS size cohort and coral type. Cohort × cover feeding rates follow
   Chandler et al. (2026, Table 2B).
@@ -60,6 +60,7 @@ research and scenario testing for reef resilience and restoration under climate 
 **Connectivity** 
 
 - Site-to-site larval dispersal matrices generated from hydrodynamic modelling and particle tracking
+- Currently include both larvae mortality estimates and settlement probabilities within these matrices
 - Can be coral-type specific
 
 
@@ -77,7 +78,7 @@ research and scenario testing for reef resilience and restoration under climate 
 - Fogging and cloud-brightening interventions for heat stress reduction (proportional reduction of bleaching mortality)
 - Site-specific intervention with user defined number of sites and deployment area
 - Deployment and non-deployment portions of each site tracked separately (the "site within
-  site" split — see [Output structure](#output-structure))
+  site" split — see [Output structure](#output-structure)) to allow different deployment area sizes
 
 
 **Execution**
@@ -85,7 +86,7 @@ research and scenario testing for reef resilience and restoration under climate 
 - One function call per scenario (`run_cscape()`), or full scenario × posterior-draw ×
   replicate grids in parallel (`run_cscape_batch()`)
 - A scenario can iterate over several stochastic replicates of the disturbance file in a
-  single call — see [Disturbance replicates](#disturbance-replicates-num_repeats)
+  single call to capture uncertainty — see [Disturbance replicates](#disturbance-replicates-num_repeats)
 - Year-by-year stepping for interactive experiments
 
 
@@ -109,19 +110,18 @@ remotes::install_github("open-AIMS/c-scape")
 library(cscape)
 ```
 
-The repository is `c-scape`; the installed package is `cscape`.
-
 - **Requires R >= 4.4.**
 - Dependencies install automatically. The heavyweight ones are `brms` (demographic
   regressions), `readxl` (scenario table), `ggplot2` (visualisation), `abind`,
   `matrixStats`, `data.table` and `dplyr`. Parallel runs additionally need `foreach` and
   `doParallel`.
 
-Documentation: <https://github.com/open-AIMS/c-scape> · Bugs:
-<https://github.com/open-AIMS/c-scape/issues>
+Documentation: <https://github.com/open-AIMS/cscape> · Bugs:
+<https://github.com/open-AIMS/cscape/issues>
 
 Check the repository's **Releases** for the most recent tagged version. If you plan to
-modify the model, branch from the latest release rather than committing to `master`.
+modify the model, branch from the latest release rather than committing to `master`, but 
+all modifications are currently via the C_scape development repository. 
 
 ---
 
@@ -178,7 +178,7 @@ run_cscape(1010001, fpath, rep_index = 1)  # one rep of scenario 1010001
 library(ggplot2)
 obj <- load_cscape_output(scenario_id = 1010001, rep_index = 1, fpath = fpath)
 autoplot(obj)                          # total cover, averaged across the reef
-autoplot(obj, by_ft = TRUE)            # stacked by coral functional type
+autoplot(obj, by_ft = TRUE)            # stacked by coral type
 autoplot(obj, by_site = TRUE)          # one line per site
 
 # Or work with the raw array directly
@@ -192,9 +192,10 @@ dim(out)   # [year, site, intervened, ft, enhancement, value]
 #   "no"  = non-deployment sub-area (where no corals were planted)
 #   "yes" = deployment sub-area     (where corals were planted)
 # Every site is split into BOTH sub-areas — it is not a flag that some sites received
-# intervention and others didn't. For a counterfactual, "yes" is zero everywhere.
-# For whole-site values, combine the two sub-areas yourself: cover is area-weighted,
-# abundances are summed. See "Working with the raw array" below.
+# intervention and others didn't. For a counterfactual, "yes" is zero everywhere and
+# you are only interested in the "no" output.
+# For whole-site values in the case of intervention, combine the two sub-areas yourself: 
+# cover is area-weighted, abundances are summed. See "Working with the raw array" below.
 
 ## 5. Run several disturbance replicates -------------------------------------
 # The num_repeats column of ScenarioID.xlsx says which stochastic replicate(s)
@@ -283,7 +284,7 @@ reproducible six months later.
 
 ## Input files
 
-C~scape needs **four** major inputs, all placed in `<fpath>/data/`.
+*C~scape* needs **four** major inputs, all placed in `<fpath>/data/`.
 
 Three of the four can be generated for a dummy reef with the builders below; the demography
 files cannot (see [4. Demography files](#4-demography-files)).
@@ -333,7 +334,7 @@ counts (`rubble_raw`, `sand_raw`, `rock_raw`, `coral_algae_raw`, `na_pixel_raw`,
 `.RData`/`.RDS` containing a **3-D numeric array** of dispersal probabilities:
 
 ```
-[destination site, source site, coral functional type]
+[destination site, source site, coral type]
 ```
 
 > ⚠️ **Orientation matters.** C~scape computes larval supply as
@@ -413,13 +414,13 @@ climate/disturbance sequence. Which replicate(s) a scenario uses is set by the
 
 ### 4. Demography files
 
-Six `.rds` files, one per coral functional type, named
+Six `.rds` files, one per coral type, named
 `demog_inputs_<coral_type>.rds` (e.g. `demog_inputs_acro_table.rds`). All six share the same
 structure; only the values differ.
 
 | Element | Description | Type / dimensions |
 |---------|-------------|-------------------|
-| `FT` | Functional group name | character(1) |
+| `FT` | Coral type (functional type) name | character(1) |
 | `log_area_L`, `log_area_U` | Log-area bounds | numeric scalar |
 | `L_diam`, `U_diam` | Colony diameter bounds (cm) | numeric scalar |
 | `h.mesh` | Mesh step size | numeric scalar |
@@ -600,8 +601,8 @@ SCENARIO_MODULES$rubble <- list(
 | `Year_Start` | First simulated year. Bounded by the year range of your disturbance file. | |
 | `Year_End` | Last simulated year | |
 | `num_repeats` | Which stochastic replicate(s) of the temporal file to use. One row can run several — see [Disturbance replicates](#disturbance-replicates-num_repeats) | `1` |
-| `fts` | Functional types, `/`-separated. **Order must match `Growth_Surv_file`.** | |
-| `init_cover` | Either per-functional-type cover as a proportion of carrying capacity, `_`-separated (`0.1_0.1_0.1_0.1_0.1`) — so `0.1` with `k = 50` starts that type at 5% cover — **or** the name of a CSV with a `reef_siteid` column and one column of raw % cover per coral type, in order | |
+| `fts` | Coral types, `/`-separated. **Order must match `Growth_Surv_file`.** | |
+| `init_cover` | Either per-coral-type cover as a proportion of carrying capacity, `_`-separated (`0.1_0.1_0.1_0.1_0.1`) — so `0.1` with `k = 50` starts that type at 5% cover — **or** the name of a CSV with a `reef_siteid` column and one column of raw % cover per coral type, in order | |
 | `temp_growth` | Whether to apply the `temp_growth` multipliers from the temporal file | |
 
 
@@ -635,8 +636,8 @@ SCENARIO_MODULES$rubble <- list(
 |-------|-------------|
 | `Reef_siteids` | Sites receiving coral deployment, `/`-separated (`Briggs_BR_SS_1/Briggs_BR_S_1`). Also used by the `autoplot(type = "deployment_vs_non")` comparison plot. |
 | `Deployment area` | Spatial extent (m²) that deployed corals are placed into |
-| `TotalCorals` | Total corals deployed across all functional types (assumed 1 year old at transplant) |
-| `species` | Functional types deployed, as integers, `_`-separated (`1_2_3_4_5`) |
+| `TotalCorals` | Total corals deployed across all coral types (assumed 1 year old at transplant) |
+| `species` | Coral types deployed, as integers, `_`-separated (`1_2_3_4_5`) |
 | `species_proportions` | Proportion of each deployed species, `_`-separated |
 | `Enhancement` | DHW heat tolerance of the transplanted corals |
 | `InterventionYears_start` | First year of deployment |
@@ -989,13 +990,13 @@ plot_scenario_reef(1010001, fpath, colour_by = "k", size_by = "area")
 
 <sub>Arguments: [Visualising the reef itself](#visualising-the-reef-itself)</sub>
 
-**Cover by coral functional type.**
+**Cover by coral type.**
 
 ```r
 autoplot(obj, by_ft = TRUE)
 ```
 
-<img src="man/figures/cover_by_type.png" width="700" alt="Stacked coral cover by functional type">
+<img src="man/figures/cover_by_type.png" width="700" alt="Stacked coral cover by coral type">
 
 <sub>Arguments: [1. Single scenario](#1-single-scenario)</sub>
 
@@ -1075,7 +1076,7 @@ list of named plot types, a plot is chosen by combining a **metric** with three
 autoplot(obj,
   type    = "cover",          # or "abundance", "thermal_tolerance", "lambda",
                               #    "size_structure"
-  by_ft   = FALSE,            # break down by coral functional type
+  by_ft   = FALSE,            # break down by coral type
   by_site = FALSE,            # one series per site, else mean across the reef
   compare = NULL,             # another run, a named list of them, or "counterfactual"
   split_intervention = FALSE  # split into deployment / non-deployment sub-areas
@@ -1095,7 +1096,7 @@ obj <- load_cscape_output(scenario_id = 11041201, rep_index = 1, fpath = fpath)
 # or
 obj <- run_cscape(11041201, fpath, rep_index = 1, return_object = TRUE)
 
-obj    # prints dimensions, sites, functional types — check before plotting
+obj    # prints dimensions, sites, coral types — check before plotting
 ```
 
 #### 1. Single scenario
@@ -1206,12 +1207,12 @@ is used.
 | Argument | Default | Meaning |
 |----------|---------|---------|
 | `type` | `"cover"` | Metric: `cover`, `abundance`, `thermal_tolerance`, `lambda`, `size_structure`; or the counterfactual shorthands `cover_vs_cf`, `species`, `cover_difference`, `deployment_vs_non` |
-| `by_ft` | `FALSE` | Break down by coral functional type |
+| `by_ft` | `FALSE` | Break down by coral type |
 | `by_site` | `FALSE` | One series per site, else mean across the reef |
 | `compare` | `NULL` | A `cscape_output`, a named list of them, `"counterfactual"`, or `FALSE` |
 | `split_intervention` | `FALSE` | Split into deployment / non-deployment sub-areas of each site (the "site within site" split) |
 | `site_index` | `NULL` (all) | Integer vector of sites to include |
-| `ft` | `NULL` (all) | Restrict to a single functional type |
+| `ft` | `NULL` (all) | Restrict to a single coral type |
 | `year` | last year | Only for `size_structure` |
 | `log_y` | `FALSE` | Log-scale the y-axis |
 | `stacked` | `TRUE` | Stacked areas when `by_ft = TRUE`; `FALSE` for one panel per type |
@@ -1365,7 +1366,7 @@ The replicate number is recoverable from the filename, or from `input_data$rep_i
 
 ## Architecture
 
-Each simulated year loops over sites, and within each site over coral functional types.
+Each simulated year loops over sites, and within each site over coral types.
 `ipm_pred()` handles growth, survival and fecundity for one site × type × year; the
 disturbance modules apply mortality.
 
@@ -1377,7 +1378,7 @@ run_cscape() / run_cscape_batch()
     ├── initialise_arrays() ── initialise_populations()
     ├── annual_loop()                       [per year]
     │   └── site_loop()                     [per site]
-    │       └── taxa_loop()                 [per functional type]
+    │       └── taxa_loop()                 [per coral type]
     │           └── ipm_pred()
     │               ├── create_ipm()
     │               ├── create_dhw()        heat stress
@@ -1440,11 +1441,9 @@ disturbance arrays, and used again by `save_outputs()` to build the `_rep_N` fil
 
 **Citation**
 
-Cresswell, A. K., V. Haller-Bull, M. Gonzalez-Rivero, J. P. Gilmour, Y.-M. Bozec, D. R. Barneche, B. Robson, K. R. N. Anthony, C. Doropoulos, C. Roelfsema, M. Lyons, P. J. Mumby, S. Condie, V. Lago, and J.-C. Ortiz. 2024. Capturing fine-scale coral dynamics with a metacommunity modelling framework. Scientific Reports 14:24733. Capturing fine-scale coral dynamics with a metacommunity modelling framework
- 
- 
- 
 Cresswell, A. K., V. Haller-Bull, M. G. Rivero, J. P. Gilmour, Y.-M. Bozec, A. Adam, M. Alvarez-Noriega, K. Anthony, C. J. Ani, M.-M. Baker, D. R. Barneche, D. Burn, Castro-Sanguino, K. A. Crossman, C. Doropoulos, K. Fabricius, R. Ferrari, S. Gordon, M. Lechene, J. Moore, P. Mumby, S. Noonan, P. Omondiagbe, Puotinen, Marji, B. Robson, R. Salguero-Gomez, M. Toor, and J. C. Ortiz. 2026. Multi-scale collapse of coral cover under climate change. EcoEvoRxiv. https://ecoevorxiv.org/repository/view/12494/
+
+Cresswell, A. K., V. Haller-Bull, M. Gonzalez-Rivero, J. P. Gilmour, Y.-M. Bozec, D. R. Barneche, B. Robson, K. R. N. Anthony, C. Doropoulos, C. Roelfsema, M. Lyons, P. J. Mumby, S. Condie, V. Lago, and J.-C. Ortiz. 2024. Capturing fine-scale coral dynamics with a metacommunity modelling framework. Scientific Reports 14:24733. Capturing fine-scale coral dynamics with a metacommunity modelling framework
 
 **Support and contributions**
 
@@ -1456,4 +1455,4 @@ GPL-3. See [`LICENSE.md`](LICENSE.md).
 
 **Acknowledgement**
 
-C~scape is developed by researchers at the Australian Institute of Marine Science (AIMS).
+*C~scape* is developed by researchers at the Australian Institute of Marine Science (AIMS).
