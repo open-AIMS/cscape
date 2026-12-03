@@ -50,4 +50,4 @@ URL: https://open-aims.github.io/c-scape/
 BugReports: https://github.com/open-AIMS/c-scape/issues
 Config/testthat/edition: 3
 LazyData: true
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.2

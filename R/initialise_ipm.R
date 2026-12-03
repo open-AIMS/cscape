@@ -13,12 +13,7 @@ initialise_ipm_cached <- function(input_data, fts, reef_spatial, draw,
                                   force_recompute = FALSE, verbose = TRUE,
                                   ...) {
   rootdir_data <- input_data$rootdir_data
-  # Create hash from spatial file, demog files, and draw
-  cache_inputs <- paste(
-    input_data$spatial_file,
-    paste(sort(input_data$growth_surv_file), collapse = "_"), draw, sep = "|"
-  )
-  cache_hash <- substr(digest(cache_inputs, algo = "md5"), 1, 12)
+  cache_hash <- ipm_cache_key(input_data, reef_spatial, draw)
   ipm_cache_file <- paste0(
     rootdir_data, "/data/IPMpredict_", cache_hash, ".RData"
   )
@@ -44,6 +39,36 @@ initialise_ipm_cached <- function(input_data, fts, reef_spatial, draw,
   ipm_predict
 }
 
+#' IPM Cache Key
+#'
+#' Builds the hash that names a cached ipm_predict file. It must include
+#' everything that changes ipm_predict: the spatial file, the demography files,
+#' the draw, the region (\code{input_data$region} sets cover_collection,
+#' k_collection and the Cluster covariate) and the site covariates actually
+#' used (which depend on \code{input_data$sites}, not only the spatial file).
+#' Without region and site covariates, scenarios for different regions or site
+#' subsets that share one data folder would load each other's cache.
+#'
+#' @inheritParams initialise_ipm_cached
+#' @importFrom digest digest
+#' @return 12-character hash string
+ipm_cache_key <- function(input_data, reef_spatial, draw) {
+  site_covars <- unique(data.frame(
+    ub_med = as.numeric(reef_spatial$ub_med),
+    depth_med = as.numeric(reef_spatial$depth_med)
+  ))
+  site_covars <- site_covars[order(site_covars$ub_med, site_covars$depth_med), ]
+  rownames(site_covars) <- NULL
+  cache_inputs <- paste(
+    input_data$spatial_file,
+    paste(sort(input_data$growth_surv_file), collapse = "_"), draw,
+    paste0("region=", input_data$region),
+    paste0("covars=", digest(site_covars, algo = "md5")),
+    sep = "|"
+  )
+  substr(digest(cache_inputs, algo = "md5"), 1, 12)
+}
+
 #' Update IPM Cache Lookup table
 #'
 #' @inheritParams initialise_ipm_cached
@@ -54,17 +79,31 @@ update_ipm_cache_lookup <- function(rootdir_data, cache_hash, input_data,
   lookup_file <- file.path(rootdir_data, "data", "IPMpredict_cache_lookup.csv")
   lookup_entry <- data.frame(
     hash = cache_hash, spatial_file = input_data$spatial_file,
+    region = if (is.null(input_data$region)) "NA" else input_data$region,
     demog_files = paste(input_data$growth_surv_file, collapse = "/"),
     draw = ifelse(is.na(draw), "NA", draw), created = as.character(Sys.time()),
     stringsAsFactors = FALSE
   )
   if (file.exists(lookup_file)) {
-    existing <- read_csv(lookup_file)
+    existing <- read.csv(lookup_file, colClasses = "character")
     if (!cache_hash %in% existing$hash) {
-      write.table(
-        lookup_entry, lookup_file, append = TRUE, sep = ",", row.names = FALSE,
-        col.names = FALSE
-      )
+      if (identical(names(existing), names(lookup_entry))) {
+        write.table(
+          lookup_entry, lookup_file, append = TRUE, sep = ",",
+          row.names = FALSE, col.names = FALSE
+        )
+      } else {
+        # Older lookup files have no region column: rewrite once with all
+        # columns (blank region for the old entries)
+        for (nm in setdiff(names(lookup_entry), names(existing))) {
+          existing[[nm]] <- rep("", nrow(existing))
+        }
+        lookup_entry[] <- lapply(lookup_entry, as.character)
+        write.csv(
+          rbind(existing[names(lookup_entry)], lookup_entry), lookup_file,
+          row.names = FALSE
+        )
+      }
     }
   } else {
     write.csv(lookup_entry, lookup_file, row.names = FALSE)
